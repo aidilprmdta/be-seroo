@@ -59,27 +59,45 @@ export function createReceiptRoutes({
     // Fetch cash flow data from database
     const cashFlow = await prisma.$queryRaw`
       SELECT
-        date_trunc('day', o.createdAt) AS day,
-        COUNT(o.id) AS orderCount,
-        COALESCE(SUM(o.total), 0) AS totalSales
+        date_trunc('day', o."createdAt") AS day,
+        COUNT(o.id) AS "orderCount",
+        COALESCE(SUM(o.total), 0) AS "totalSales"
       FROM "Order" o
-      WHERE o.outletId = ${outletId}
+      WHERE o."outletId" = ${outletId}
         AND o.status = 'COMPLETED'
-        AND o.createdAt >= ${new Date(startDate + "T00:00:00")}
-        AND o.createdAt <= ${new Date(endDate + "T23:59:59")}
+        AND o."createdAt" >= ${new Date(startDate + "T00:00:00")}
+        AND o."createdAt" <= ${new Date(endDate + "T23:59:59")}
       GROUP BY 1
       ORDER BY 1 ASC
     `;
 
     const cashExpenses = await prisma.$queryRaw`
       SELECT
-        date_trunc('day', e.createdAt) AS day,
-        SUM(e.amount) AS totalExpenses
+        date_trunc('day', e."createdAt") AS day,
+        SUM(e.amount) AS "totalExpenses"
       FROM "Expense" e
-      WHERE e.outletId = ${outletId}
+      WHERE e."outletId" = ${outletId}
         AND e.status = 'ACTIVE'
-        AND e.createdAt >= ${new Date(startDate + "T00:00:00")}
-        AND e.createdAt <= ${new Date(endDate + "T23:59:59")}
+        AND e."createdAt" >= ${new Date(startDate + "T00:00:00")}
+        AND e."createdAt" <= ${new Date(endDate + "T23:59:59")}
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `;
+
+    // Sumber & metode (Figma 03): total per metode bayar pada order COMPLETED.
+    // Payment REFUNDED tidak dihitung sebagai arus masuk.
+    const cashByMethod = await prisma.$queryRaw`
+      SELECT
+        p."paymentMethod" AS method,
+        COUNT(*) AS "paymentCount",
+        COALESCE(SUM(p.amount), 0) AS "totalAmount"
+      FROM "OrderPayment" p
+      JOIN "Order" o ON o.id = p."orderId"
+      WHERE o."outletId" = ${outletId}
+        AND o.status = 'COMPLETED'
+        AND p."paymentStatus" <> 'REFUNDED'
+        AND o."createdAt" >= ${new Date(startDate + "T00:00:00")}
+        AND o."createdAt" <= ${new Date(endDate + "T23:59:59")}
       GROUP BY 1
       ORDER BY 1 ASC
     `;
@@ -124,6 +142,11 @@ export function createReceiptRoutes({
             netCashAmount: netCash,
           },
           dailyRows: rows,
+          byMethod: cashByMethod.map((row) => ({
+            method: row.method,
+            count: Number(row.paymentCount),
+            total: Number(row.totalAmount),
+          })),
         },
         format,
         download: {
