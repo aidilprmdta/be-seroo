@@ -91,6 +91,13 @@ async function main() {
       where: { isActive: true },
       select: { id: true },
     });
+    // updatedById wajib: pakai akun Admin Pusat pertama.
+    const admin = await prisma.user.findFirst({
+      where: { memberships: { some: { role: "ADMIN_PUSAT" } } },
+      select: { id: true },
+    });
+
+
 
     let variantCount = 0;
     for (const product of PRODUCTS) {
@@ -127,6 +134,23 @@ async function main() {
         });
         variantCount += 1;
       }
+      // Ketersediaan per outlet: buat baris default tersedia bila belum ada.
+      // Jangan menimpa isAvailable yang sudah dinonaktifkan Manager.
+      if (admin && prisma.outletProductAvailability) {
+        for (const outlet of outlets) {
+          await prisma.outletProductAvailability.upsert({
+            where: { outletId_productId: { outletId: outlet.id, productId: product.id } },
+            create: {
+              outletId: outlet.id,
+              productId: product.id,
+              isAvailable: true,
+              updatedById: admin.id,
+            },
+            update: {},
+          });
+        }
+      }
+
     }
 
     for (const addOn of ADD_ONS) {

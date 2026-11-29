@@ -269,3 +269,1849 @@ Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\
 Restarting 'src/index.js'
 Seroo API listening on port 3000
 Failed running 'src/index.js'. Waiting for file changes before restarting...
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\catalog\\service.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\hono\\dist\\helper\\route\\index.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\zod\\v4\\locales\\hr.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\@prisma\\client\\runtime\\library.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\catalog\\routes.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\catalog\\service.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\outlets\\adminRoutes.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+request {
+  requestId: 'a13f0652-38fd-4390-9b83-f9afbced7ff9',
+  method: 'GET',
+  path: '/',
+  status: 404,
+  durationMs: 12
+}
+request {
+  requestId: '2e319f21-3eb0-4c70-87d1-69c33bffbc1d',
+  method: 'GET',
+  path: '/healt',
+  status: 404,
+  durationMs: 1
+}
+request {
+  requestId: 'c9221c63-bf56-43c0-a00a-4542c6ac8e33',
+  method: 'GET',
+  path: '/health/ready',
+  status: 200,
+  durationMs: 134
+}
+request {
+  requestId: '2b0f9d02-8149-4379-96ef-9ffda8f3f1dd',
+  method: 'GET',
+  path: '/health/ready',
+  status: 200,
+  durationMs: 4
+}
+request {
+  requestId: '9bdef15c-bfa1-4dd0-8a80-28b7f2961fa8',
+  method: 'POST',
+  path: '/api/v1/auth/refresh',
+  status: 200,
+  durationMs: 121
+}
+request {
+  requestId: 'ba2d1550-1509-485b-a3de-999917af3595',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 21
+}
+request {
+  requestId: 'fa19468a-553e-4be0-858a-e9efb7a7746b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 19
+}
+request {
+  requestId: '89c4361f-963f-44bb-b659-49502bafeca0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/requests',
+  status: 200,
+  durationMs: 17
+}
+request {
+  requestId: '98f6e0b2-c24e-4928-be7e-eead987bc647',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 112
+}
+request {
+  requestId: '33e51eac-6d10-4c39-a38a-6ff8dde959b6',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 44
+}
+request {
+  requestId: '9b1cc013-473c-4850-993b-df44220d5b7b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '0d9d9931-eb1a-4e4a-83b1-76a9a6c08076',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 36
+}
+request {
+  requestId: '3ce6adff-fc9c-40f6-a8da-14d67697baa9',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 400,
+  durationMs: 44
+}
+request {
+  requestId: '81d0fb28-afce-4bb4-aa69-a4b6c9922cc3',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 400,
+  durationMs: 42
+}
+request {
+  requestId: 'dbb628e5-a21a-4d6b-be87-4271a1ce34d7',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 400,
+  durationMs: 40
+}
+request {
+  requestId: '61cd0269-1910-495a-b0ef-3a4ebaa0cad6',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 201,
+  durationMs: 37
+}
+request {
+  requestId: 'a4853aa9-8395-42eb-a1c2-01c4fc4c596d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '1355c49d-9e3d-4ea1-8a9c-778d417917b7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: 'b0d98d2c-f6a6-4602-ab5e-d8942f02dc06',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 22
+}
+request {
+  requestId: '72853d8c-1594-4f58-b313-01dd6411e302',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '82ded2fc-075d-4c6d-b01e-169c77c34fd4',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '01950438-f29f-447f-908d-4ed57f93dce5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: 'adf7d729-52ac-4b51-bba0-885a13aff73e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: 'f48ecfeb-9573-4141-8102-ae81aeec04ae',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmwwirug3001nucdgnu0ry414',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: '6e197f2f-5b45-40ce-a6a9-fd8f747ff55d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '8fa80979-1273-426c-aa63-584bef09d833',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: 'aed851f6-19b8-4d19-8749-442f86dd28a3',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '4a0cafd4-bec4-41c5-9960-5577c6ae0ae5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '9c04c9c8-cc9f-4bea-a3f5-378a21d7148d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '50f61f53-d024-4e1c-9dfc-212dce746108',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: 'a3be19c4-2b75-4d48-bc0e-2fd84a11379e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 11
+}
+request {
+  requestId: 'c337ad01-1caf-4af8-a381-adf6e85c2ccd',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 88
+}
+request {
+  requestId: 'c9b96462-2c99-4223-b898-066465921257',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo',
+  status: 200,
+  durationMs: 32
+}
+request {
+  requestId: '68c88b9e-e70c-4336-aaf8-ac640400c062',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 93
+}
+request {
+  requestId: '0588f791-9fdc-4017-9877-733c46a73801',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo/cancel',
+  status: 403,
+  durationMs: 26
+}
+request {
+  requestId: '225cc42d-0b30-4d77-a42a-65823bd6ecf9',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28h3110005ucpk6acydiuo/cancel',
+  status: 403,
+  durationMs: 21
+}
+request {
+  requestId: 'da1e3a13-1416-4a71-8390-817aca08fff0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '1c30ac78-ac47-48f8-aa14-f7056615fd56',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: 'cd079768-1242-4dc8-aa7f-ff476ab19eb4',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 18
+}
+request {
+  requestId: 'a7903bc7-a44e-43d4-b02a-7be4c43eeccf',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '5f374fd3-8755-414a-b850-2cb8161050a7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: 'f29ead7f-b284-4923-af6e-f00256d28d97',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '52d403ea-e2d8-43ba-972c-1a572278e28e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: '2bd51c1f-06be-497b-b2e0-a504d513a08f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: '512f7928-04d9-4573-a8e4-6e268a775cf8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 40
+}
+request {
+  requestId: '208bd7dd-bad3-4d67-8fdb-e225a985b591',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '5cacf4bd-8bde-440f-ab97-1ecc8b35bbd4',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 201,
+  durationMs: 36
+}
+request {
+  requestId: '23091741-2027-4232-b8fe-87d346c5da14',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '9b07b78f-38b2-4254-8525-0fd5ab98e8f8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: '05fdb294-d6ca-417b-9959-8d5d28b65f39',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 19
+}
+request {
+  requestId: '407c2e81-0a50-40a7-8435-282e5025a4c8',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28jp1j000eucpkqw3hy8rz/verify-qris',
+  status: 200,
+  durationMs: 57
+}
+request {
+  requestId: '21efd8b3-570d-48f9-bdc2-38ed78835a13',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 12
+}
+request {
+  requestId: '4fb42453-95d9-42b0-b3e7-f2521d2934ec',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '8b85a2e6-ecf5-4450-bca4-7c0bd31ea2ec',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 22
+}
+request {
+  requestId: '8debf730-0b48-4b73-80de-d764d5ba79f8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: 'bfb172d6-0699-4cd9-8f76-2dcf76811ecb',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx28jp1j000eucpkqw3hy8rz',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: 'da4d445d-061f-4856-a083-2b9240a9288a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '6104ca9a-b461-4dad-8969-66722267149c',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: 'f6868150-3ca6-4b1d-b0bc-cb36ffa2cbca',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: '59c727e8-0ffe-41fd-8ee8-4179ffde6f5b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '74a67e16-0252-434e-acaf-c22336ea33fc',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: 'f51d287a-443b-4975-8859-9e8884493654',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: 'c4296e7d-cdab-4adf-a8bf-dfc34be0e37a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '5da36b10-c0bd-40a9-939e-ae91d9f11895',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 5
+}
+request {
+  requestId: '4f7aa990-0467-4914-8977-6f4e974d401b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: 'e6148d84-8ac0-435d-840d-00ed47c71507',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 12
+}
+request {
+  requestId: '10c6e09d-5c87-40b3-b3cb-93a564e5d1e4',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '7d2cf3a8-e9da-4174-9878-cfb2e58f4267',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '0e58f465-b4b4-4b27-9cf8-4a0b2ebd8975',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: 'bafda920-56a8-4801-88b2-0a10953bf1c0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: 'db6a5dd0-dfd1-4bea-a094-1b209013aa17',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: 'e39c9395-a588-45bd-87ae-acf38623fd95',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/waste',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'c66d45f5-732c-47b3-a7b4-6eafd987df49',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/loss-reports',
+  status: 200,
+  durationMs: 20
+}
+request {
+  requestId: '94de9e6e-c8e4-470d-9577-76c1f71cfd2a',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/waste',
+  status: 201,
+  durationMs: 36
+}
+request {
+  requestId: '3e484bf2-9baf-49f3-8976-a7bb2882a018',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/loss-reports',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: '59eae64d-921a-4052-9edc-79dc55b590e7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/waste',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '1c93dd8f-6c7d-4a36-ab1f-b11f47b75e50',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'da3e7816-608e-4ab3-9f58-501d698a0b98',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '692d350d-b524-4cab-91be-931405dfbdf1',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '2170f374-e0ff-4f59-8a94-6459ee34af3e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: 'a2580125-925c-4f67-a9da-b7ff01edd9a0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/requests',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '577330f2-9c3f-4dfd-99d6-dba280dd5977',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 11
+}
+request {
+  requestId: 'f79dec13-dd56-44ca-aee6-e8af0eab347c',
+  method: 'POST',
+  path: '/api/v1/auth/logout',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: '22946b7f-afb2-4b62-a01a-e27734a41c37',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 200,
+  durationMs: 307
+}
+request {
+  requestId: '2e99884f-78b2-487d-bdb6-e5f99dd9473f',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '2440bf1a-1ca3-4336-bfc9-fe077d220a10',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 136
+}
+request {
+  requestId: 'eb8068cc-eb6e-4cad-b2a7-5d085c859fff',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 147
+}
+request {
+  requestId: '41e07ae8-7cba-4a6a-a889-4c622f427b07',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '9b217584-f578-45f5-9d76-fe55930f3a9f',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 39
+}
+request {
+  requestId: '984244dc-9b28-4b31-bb52-b7ef27fce150',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 103
+}
+request {
+  requestId: '706d460a-7edc-41c6-8cb4-d9f0ee667242',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '1688b25c-3d78-480c-84a9-a0d512a7d218',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: 'b33a80d1-14dd-4542-a942-9f907f7b8aed',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '27de6b9d-1c6e-4423-900c-60d1d6e5b729',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 34
+}
+request {
+  requestId: '8bbda775-6e68-42fe-8874-0682adda3fa5',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '0b4ab494-a34b-4e29-96cd-94c22dce2b80',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 11
+}
+request {
+  requestId: '20b42280-d243-4f28-8d31-01d1b9c5e9c5',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: 'ba6e564f-fafe-4e63-b157-cf7652609905',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '36097634-7f4c-4a53-8dcd-e0db8e1cccf4',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: 'a0426ce8-c40b-4a3b-ac37-3eb04449526c',
+  method: 'POST',
+  path: '/api/v1/admin/outlets',
+  status: 201,
+  durationMs: 42
+}
+request {
+  requestId: '754a0f79-74f6-4834-b1e1-26d3faab7328',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: 'c8f98908-158f-4afb-9002-686710dc3869',
+  method: 'GET',
+  path: '/api/v1/admin/audit-logs',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '1095c879-2b08-4685-88eb-16e5ade43b27',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 107
+}
+request {
+  requestId: '121a71d2-6321-4653-bf27-7817c5fcdbff',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 14
+}
+request {
+  requestId: '702cb5d7-6aea-417f-a425-58b347816206',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/reports/monthly',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '30db7551-0936-4c21-8449-c89cde6bd4a9',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 21
+}
+request {
+  requestId: '108b6cce-f171-4d09-b733-c58287de313a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: '5e8b5d6c-fca2-4460-8155-1466e745acfb',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 11
+}
+request {
+  requestId: 'f54a0239-ed5b-443e-8add-2695bc958140',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 17
+}
+request {
+  requestId: '601530b3-9bec-419e-a23c-4c868fdb8a53',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: '91629097-fc63-4d90-bbac-fc3978dfd61c',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '256c2e4e-8948-4fa6-89bf-b4d5ef51dea8',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '0ee231e8-58d3-4b34-bca2-6b8d7c3c11f1',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 12
+}
+request {
+  requestId: 'f4be9cae-9b4c-479e-91eb-767a9009ed9a',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: '0b428f61-8aaf-4d0c-9e7b-0aab4a7f291e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: '4703bce9-7cae-4ad8-8a91-f3fbd0e7b67a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: 'c8c8f008-319e-439e-ab20-17837999a510',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '72383fdc-9553-43e4-8498-ffab2f59e716',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '440ff398-8c32-431f-b2ef-c2622bbd059f',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '844ff117-dfbb-494f-843e-94c5c641f408',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '4e5cae42-6c7d-481e-a9b5-a6284b87393b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '4ab1192d-8afa-445b-9a42-8e18f0c0ef84',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: '662a923d-4d11-4aec-b32f-4b7a58c82c56',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: '1151ee5d-b9b9-4fe3-b7c7-01f056cb3ddd',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '860d17b1-0560-483b-8733-db8aacd0eb3e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '92621814-6c35-43ad-ad49-6129c2ea078a',
+  method: 'POST',
+  path: '/api/v1/auth/logout',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '08c2a387-4855-4d8c-a558-a65bb127fcbf',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 401,
+  durationMs: 583
+}
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\inventory\\routes.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\zod\\v4\\locales\\ar.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\@prisma\\client\\runtime\\library.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+request {
+  requestId: '94e11d31-c683-48a4-bdd4-a4b2d26dc138',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 200,
+  durationMs: 508
+}
+request {
+  requestId: '122d1ec6-4d42-4124-bad4-e2507d364026',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 15
+}
+request {
+  requestId: 'c3fb34b5-3dbd-43f4-9dd3-c1a65c198bf7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/dashboard',
+  status: 200,
+  durationMs: 197
+}
+request {
+  requestId: '70586b4c-fcbf-46b8-b93e-40d299febe70',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/monthly',
+  status: 200,
+  durationMs: 18
+}
+request {
+  requestId: '0a398ea3-f3e0-4a4c-b361-415283063515',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 19
+}
+request {
+  requestId: '85297b9f-8148-4db0-9367-c56db6e51bca',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/daily',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '5f06c329-7e11-4604-b8bc-65dfe67db610',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 109
+}
+request {
+  requestId: 'a7199516-1add-418c-b561-75a72c9990e1',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stocks',
+  status: 200,
+  durationMs: 41
+}
+request {
+  requestId: '08a22da5-f9c0-4daf-9af5-f74a36e34d81',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stock-movements',
+  status: 200,
+  durationMs: 44
+}
+request {
+  requestId: '6eba6388-6678-4083-a74b-97d4bbf7a5da',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 44
+}
+request {
+  requestId: 'acb0b225-7d6d-4477-ba92-f71a92b747c9',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/waste',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: '01e3eaae-135d-4ee2-9dc6-d468036eed83',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/loss-reports',
+  status: 403,
+  durationMs: 26
+}
+request {
+  requestId: '534d48cb-275b-4c83-a88c-03a62b15bcb0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: 'ebbf64e8-825b-4c24-8a48-c26b730cd7fe',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 35
+}
+request {
+  requestId: '6b092197-771f-41b3-a3fb-98a792bd246a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/monthly',
+  status: 200,
+  durationMs: 36
+}
+request {
+  requestId: '9dea4048-0988-41ef-ba53-2ca6580dcff2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/dashboard',
+  status: 200,
+  durationMs: 51
+}
+request {
+  requestId: '0e80abd7-581e-4a58-82f5-c71b59cd92ee',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/daily',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '2e2c3b98-c201-4b22-b466-2637bc91f9f2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '7655d523-bd97-4056-aa1a-fdf9d18446d7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stock-movements',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '3dfdb778-e771-4581-ac85-fef356bcc9a6',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stocks',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '4f73c06a-c3c3-4288-9c11-bbd103b2800d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: 'b79a1708-c20e-4e02-9a53-caa60916bdf0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '1303ad25-57f8-4d29-98e2-ca51253e34e7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/closings',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '8042b024-a6ca-413c-92b0-7cb3be51e286',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/loss-reports',
+  status: 403,
+  durationMs: 30
+}
+request {
+  requestId: 'd10048f9-9bc8-4429-bb86-e86f40bfa654',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/waste',
+  status: 200,
+  durationMs: 32
+}
+request {
+  requestId: '3066b530-09ba-4c1f-a96e-ade0ed35221b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 35
+}
+request {
+  requestId: 'c0ccc894-a4f4-48d9-82a4-1c4db5406824',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/loss-reports',
+  status: 403,
+  durationMs: 7
+}
+request {
+  requestId: '8d5a1f15-1173-4f1d-87cc-83e8ae1f0052',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/waste',
+  status: 200,
+  durationMs: 11
+}
+request {
+  requestId: '97a0ea32-7c69-40d3-9ffc-b8074e05985e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: '2c66cd87-a06c-4175-8fcd-792513dfacf9',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '309fa9af-ac8b-4b98-99bf-8223816b445a',
+  method: 'POST',
+  path: '/api/v1/auth/logout',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: 'f29c4a12-e10f-4ad6-b33d-19875ed8ef01',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 200,
+  durationMs: 264
+}
+request {
+  requestId: '20ed7e94-1377-426a-aa41-e4d5fbf32841',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '87ee4684-565a-4bc0-8221-ba0cfc390d02',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '2fc5f740-9b0f-4606-8f8f-f1af371eb783',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 34
+}
+request {
+  requestId: '938d475f-87d2-4e51-b67c-78df1e99f26a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: '8f6e726b-31ed-4ef2-b711-4974b0a9f410',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/reports/monthly',
+  status: 200,
+  durationMs: 19
+}
+request {
+  requestId: '3b5e3e6b-7396-40fe-bbcd-04733558ed9b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '5558fdea-d39f-46c9-acba-cd13a13de168',
+  method: 'GET',
+  path: '/api/v1/admin/catalog/products',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '75a7e455-1c06-4870-85c3-eaeec696abb8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'e886cb51-f0ce-4b0a-8fdd-c1839c1fb6e7',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 41
+}
+request {
+  requestId: '5a11b66e-8ff1-4949-81bf-2ac59a1fd36a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 42
+}
+request {
+  requestId: 'efa2d608-160c-458c-9bee-b79dd5091d48',
+  method: 'GET',
+  path: '/api/v1/admin/accounts',
+  status: 200,
+  durationMs: 45
+}
+request {
+  requestId: 'f9b6845b-a43d-40d6-aa78-0d25f23ac98d',
+  method: 'GET',
+  path: '/api/v1/admin/outlets',
+  status: 200,
+  durationMs: 35
+}
+request {
+  requestId: 'e7283f3e-1e06-4262-8e16-b4f42be20475',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 36
+}
+request {
+  requestId: 'acefab75-d836-4de5-9832-bd73a5c93633',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 40
+}
+request {
+  requestId: '1a152dec-c11d-4bc6-9b08-d2bd42e2e6a1',
+  method: 'GET',
+  path: '/api/v1/admin/audit-logs',
+  status: 200,
+  durationMs: 48
+}
+request {
+  requestId: '96476b61-9f84-44ea-beb2-312d3c7960dd',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 40
+}
+request {
+  requestId: '818aba56-d634-453d-ab43-38671b075191',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/reports/monthly',
+  status: 200,
+  durationMs: 46
+}
+request {
+  requestId: '6c4a4c8e-5b8d-46c0-b817-201b17e56f0c',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 33
+}
+request {
+  requestId: 'e09aa362-7ba5-45d6-ab8c-187fc1504377',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/reports/monthly',
+  status: 200,
+  durationMs: 38
+}
+request {
+  requestId: '7515fe8c-0f7c-4af9-a41c-1f18b1fad943',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: '942e59e4-2dfa-455e-916f-481eb914f102',
+  method: 'POST',
+  path: '/api/v1/auth/logout',
+  status: 200,
+  durationMs: 22
+}
+request {
+  requestId: '369ea9f6-4bf4-413a-8d45-f726ae26c607',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 200,
+  durationMs: 300
+}
+request {
+  requestId: '829d51ac-f746-44dd-8fbb-b94ac93fd33f',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: 'f9517bf1-9b42-405c-8933-b960b11c0a8b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 14
+}
+request {
+  requestId: '6d76a0dd-e161-44c4-aac4-3e0ad7d152a5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 37
+}
+request {
+  requestId: '3cf5d3db-02ba-423f-91c5-021e893181f0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/requests',
+  status: 200,
+  durationMs: 40
+}
+request {
+  requestId: '6392cb98-acc7-439b-a972-d6705dfc7ea0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 35
+}
+request {
+  requestId: 'bb6de906-2dd6-4e0f-9a3a-5a11ba1d5a72',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: '9c8f468a-4c07-48d1-89f8-9194f8364049',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 201,
+  durationMs: 62
+}
+request {
+  requestId: 'ce73148b-ba7e-4dd3-9085-17201a0413ad',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '2c6ae7cc-56b4-4396-904d-133a80fd8d6f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'ec76663b-fe6e-49b7-86ac-f061879b591b',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '8461e803-74f4-4896-b1b6-874c64ef35e6',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx293y42000nuc6kuu1b5ft6',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: 'd5dd9db2-2871-415a-aca9-a428916c441d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: '1cff8ba1-c889-4636-b209-f1c7c117dcc7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/requests',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: 'ce3d800f-f789-40eb-90ea-58d036625505',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 16
+}
+request {
+  requestId: '0e872e00-30c5-40e9-80f1-e321b453fed8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '79f44997-88a2-43b6-b2e7-d33323fd62b6',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '5601c88b-30ce-4cf2-8e9e-cef579bf51d4',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 201,
+  durationMs: 56
+}
+request {
+  requestId: '0d959c7d-7973-465d-bdb7-717a27de2e12',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: 'fc466790-da16-4200-893c-736f25b0f1f5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 49
+}
+request {
+  requestId: 'ac29e9f0-f377-4c39-90cc-6c305272926f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: 'c8a2b784-21ec-4563-a551-a06777c10375',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 30
+}
+request {
+  requestId: 'fea10d2a-530a-48e6-9c22-c31b443d10a2',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx294jle000wuc6kp8aw4g7h/verify-qris',
+  status: 200,
+  durationMs: 53
+}
+request {
+  requestId: '554560bf-3379-4c21-806a-0f562ad1e118',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: 'e847ba6f-301b-4c31-83a9-2afb2fe23817',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/catalog',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '4c7d6550-1a79-4f73-8d6b-b5681351e7c2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '5ef49c34-825f-425d-8d33-c89c21e3578d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'b35bd80d-25a3-40e0-83f6-5c65c696e2f7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '7975d139-8b6f-4867-b14c-6a602b0daa0a',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 37
+}
+request {
+  requestId: 'af426586-bb28-45a5-abc2-bb558c70f218',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders/cmx294jle000wuc6kp8aw4g7h',
+  status: 200,
+  durationMs: 41
+}
+request {
+  requestId: '04005a76-2dbc-4c9f-b447-d65080c3415f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '78ec28c1-74ac-4308-b622-77267d5ae66f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 13
+}
+request {
+  requestId: 'dd30aac2-85f7-4c80-b7fe-69d1fc2c10f5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 33
+}
+request {
+  requestId: 'bccb73bf-c00c-4165-9e2d-da422e04ccf7',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 33
+}
+request {
+  requestId: '0a97caa8-c8a5-462e-820d-c0605afdd2e0',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 201,
+  durationMs: 47
+}
+request {
+  requestId: 'ee52dac1-e21d-4b35-88f8-47c84f648db4',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '307f8a17-b800-41fe-8d64-b08960bec527',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 201,
+  durationMs: 34
+}
+request {
+  requestId: 'ad7cd80a-2f84-4577-9d4a-3a9503cce46d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: '4c8cf637-bc21-4b8d-b48e-6b8cabbb20f3',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '10e665bc-3ebe-4c81-bf01-3dd4164968b0',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: 'fa3d96a2-4974-42ed-a35c-7cc6b6d2fad1',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stocks',
+  status: 200,
+  durationMs: 29
+}
+request {
+  requestId: '26961b6e-de9a-4047-952e-083084e3ef75',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/stock-requests',
+  status: 200,
+  durationMs: 32
+}
+request {
+  requestId: '7dad8943-0ffe-4480-8f1c-fed0b94eb31c',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 15
+}
+request {
+  requestId: 'ad1660fc-6e6b-4100-b64d-6dad36ea8f08',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/waste',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '746915ff-49ec-4da7-a366-b562500f5c31',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/loss-reports',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: 'f14c4120-548e-4533-8cce-b8c142d3a81d',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 23
+}
+request {
+  requestId: '3d2c5364-aca3-43a0-916b-07a50268c4f9',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/requests',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: '7b916c1b-51a8-4cca-b103-74fdf5836cfb',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/orders',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '07ddc656-9ec5-4df3-aa86-24aff053ce53',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/loss-reports',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: '2961a124-d97b-4a7c-bead-1a6f69593b5e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: 'c52e8817-70e0-4a55-8954-d3da43f3f7ac',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/waste',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: 'f8afc8fd-1f36-4330-b880-904da4827d9e',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-rumbai/notifications',
+  status: 200,
+  durationMs: 6
+}
+request {
+  requestId: 'cad55b6c-8591-4729-944d-0ab8e6629316',
+  method: 'POST',
+  path: '/api/v1/auth/logout',
+  status: 200,
+  durationMs: 9
+}
+request {
+  requestId: '4e28e63f-5efb-4a22-a0c2-3d517531cc33',
+  method: 'POST',
+  path: '/api/v1/auth/login',
+  status: 200,
+  durationMs: 284
+}
+request {
+  requestId: 'de5cb9ee-0ef0-4485-be58-86e604b2a4e3',
+  method: 'GET',
+  path: '/api/v1/auth/me',
+  status: 200,
+  durationMs: 8
+}
+request {
+  requestId: 'c1206bb0-803b-4d61-9c50-c5499413b9f8',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '7a5a8db0-37b9-459f-976f-b8aae97197d1',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/monthly',
+  status: 200,
+  durationMs: 22
+}
+request {
+  requestId: '4706a104-7ad5-4610-9e6a-1b3116dd2934',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/dashboard',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '5cdb029d-7a73-4f61-9ec1-5db9afa31e88',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/daily',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: '292c3d6e-54df-4642-8490-7840cdb9519f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: '9f561320-e88d-456e-823b-3e90c3df1045',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '89d050c3-bb03-4d8b-8f8d-5c056d880050',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stocks',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: 'e435151a-598e-40f8-b93e-8e34424232bb',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stock-movements',
+  status: 200,
+  durationMs: 28
+}
+request {
+  requestId: '0324611f-a96d-45ec-a17c-9fcb91345acc',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: '41139bc0-2232-4c21-ace7-6d23bfd85bad',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/closings',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '9592422d-fac5-425b-b1e9-089be4e16d03',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stocks',
+  status: 200,
+  durationMs: 24
+}
+request {
+  requestId: 'b9665d93-1117-47ba-91d0-67512fc092b2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/stock-movements',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: '89110f61-43a4-4088-a923-fb6fee37b841',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 106
+}
+request {
+  requestId: '1be587f1-0c48-4c91-8a6d-d1ed4d34bf7f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 25
+}
+request {
+  requestId: 'b3471aee-1d7f-4936-82fc-c5a443fe7317',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/closings',
+  status: 200,
+  durationMs: 31
+}
+request {
+  requestId: '2d1d7dc7-3a5c-4c88-8485-a392eecf2422',
+  method: 'POST',
+  path: '/api/v1/outlets/outlet-panam/cash-openings',
+  status: 403,
+  durationMs: 31
+}
+request {
+  requestId: '54c4a257-b134-43bd-b6e2-c582600ece68',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/loss-reports',
+  status: 403,
+  durationMs: 38
+}
+request {
+  requestId: '5a499826-3566-426e-a6bb-cb4bdd66c4c2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/waste',
+  status: 200,
+  durationMs: 40
+}
+request {
+  requestId: '6ec80021-f8bc-42a1-a1bf-11508eb216d6',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 42
+}
+request {
+  requestId: '7d412e59-484f-4664-b149-3f6c588a15d9',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 27
+}
+request {
+  requestId: 'da19e509-7d94-499c-924b-20fcdedb894c',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/monthly',
+  status: 200,
+  durationMs: 26
+}
+request {
+  requestId: 'c15fd920-9454-409b-a8ab-d5b6cf67648f',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/dashboard',
+  status: 200,
+  durationMs: 44
+}
+request {
+  requestId: '011c65a4-26f9-41ce-a679-5615c8eb8ed3',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/reports/monthly',
+  status: 200,
+  durationMs: 7
+}
+request {
+  requestId: '2c1030a3-9a06-4723-917b-a5efe37c5bf2',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/notifications',
+  status: 200,
+  durationMs: 10
+}
+request {
+  requestId: '6a9cffca-a63f-49e9-a29a-a4631220e7c5',
+  method: 'GET',
+  path: '/api/v1/outlets/outlet-panam/dashboard',
+  status: 200,
+  durationMs: 21
+}
