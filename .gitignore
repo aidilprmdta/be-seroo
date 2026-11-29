@@ -1,8 +1,10 @@
 node_modules
-# Keep environment variables out of version control
+# Environment variables: .env tidak pernah di-commit; contoh (.env.example,
+# .env.staging.example) di-negasi agar bisa di-track.
 .env
 .env.*
 !.env.example
+!.env.staging.example
 
 /src/generated/prisma
 

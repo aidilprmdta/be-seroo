@@ -388,6 +388,30 @@ function existingOrderResult(order, payloadDigest) {
   return order;
 }
 
+// P2002 pada unique index platformOrderId ShopeeFoodOrder selalu dilaporkan
+// sebagai konflik pesanan platform (409 generik), apa pun crew/outlet yang
+// mengirim. Pesan sengaja tidak membeberkan order atau outlet pemilik ID.
+function isShopeePlatformOrderConflict(error) {
+  const target = error?.meta?.target;
+  const targets = Array.isArray(target) ? target : [target];
+  return targets.some(
+    (entry) =>
+      typeof entry === "string" &&
+      entry.includes("ShopeeFoodOrder_platformOrderId_key"),
+  );
+}
+
+function platformOrderAlreadyRecorded() {
+  return new PosError(
+    "PLATFORM_ORDER_ALREADY_RECORDED",
+    409,
+    "Platform order ini sudah pernah dicatat dan tidak dapat didaftarkan kembali.",
+  );
+}
+
+const PLATFORM_ORDER_CONFLICT_MESSAGE =
+  "Platform order ini sudah pernah dicatat dan tidak dapat didaftarkan kembali.";
+
 function asDecimal(value) {
   return new Prisma.Decimal(value.toString());
 }
@@ -425,6 +449,20 @@ async function createOrder({
   orderNumberFactory,
 }) {
   const payloadDigest = hashPayload(payload);
+
+  // platformOrderId bersifat globally unique: duplikasi apa pun sumbernya
+  // (crew sama, crew lain di outlet sama, atau lintas outlet) adalah konflik
+  // 409, bukan replay idempoten. Cek ini berjalan sebelum idempotensi order.
+  if (payload.platformOrderId) {
+    const existingPlatform = await prisma.shopeeFoodOrder.findUnique({
+      where: { platformOrderId: payload.platformOrderId },
+      select: { id: true },
+    });
+    if (existingPlatform) {
+      throw platformOrderAlreadyRecorded();
+    }
+  }
+
   const uniqueWhere = idempotencyWhere({
     outletId,
     crewId,
@@ -719,25 +757,40 @@ async function createOrder({
       // Penanda sumber pesanan: order tetap order POS biasa, baris ini hanya
       // menautkan platformOrderId agar rekap per channel bisa dipisahkan.
       if (payload.platformOrderId && tx.shopeeFoodOrder?.create) {
-        await tx.shopeeFoodOrder.create({
-          data: {
-            outletId,
-            orderId: order.id,
-            platformOrderId: payload.platformOrderId,
-            totalAmount: total,
-            paymentMethod: primaryPaymentMethod,
-            paymentStatus: overallPaymentStatus,
-            items: JSON.stringify(
-              items.map((item) => ({
-                productName: item.productName,
-                variantName: item.variantName,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice.toString(),
-              })),
-            ),
-            createdAt,
-          },
-        });
+        try {
+          await tx.shopeeFoodOrder.create({
+            data: {
+              outletId,
+              orderId: order.id,
+              platformOrderId: payload.platformOrderId,
+              totalAmount: total,
+              paymentMethod: primaryPaymentMethod,
+              paymentStatus: overallPaymentStatus,
+              items: JSON.stringify(
+                items.map((item) => ({
+                  productName: item.productName,
+                  variantName: item.variantName,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice.toString(),
+                })),
+              ),
+              createdAt,
+            },
+          });
+        } catch (error) {
+          // Identifikasi berdasarkan operasi yang gagal: P2002 tepat pada
+          // insert ShopeeFoodOrder berarti bentrok unique platformOrderId
+          // (unique global, tidak berubah). Error domain ini tetap
+          // membatalkan transaksi, jadi tidak ada order parsial.
+          if (error?.code === "P2002") {
+            throw new PosError(
+              "PLATFORM_ORDER_ALREADY_RECORDED",
+              409,
+              PLATFORM_ORDER_CONFLICT_MESSAGE,
+            );
+          }
+          throw error;
+        }
       }
 
             // Tidak ada pengurangan stok otomatis karena MVP
@@ -752,19 +805,28 @@ async function createOrder({
       throw error;
     }
 
+    // Race antara pre-check dan insert: P2002 pada unique platformOrderId
+    // tetap dilaporkan sebagai konflik platform (409), bukan error server.
+    if (isShopeePlatformOrderConflict(error)) {
+      throw platformOrderAlreadyRecorded();
+    }
+
     const racedOrder = await prisma.order.findUnique({
       where: uniqueWhere,
       include: ORDER_INCLUDE,
     });
 
-    if (!racedOrder) {
-      throw error;
+    if (racedOrder) {
+      return {
+        order: existingOrderResult(racedOrder, payloadDigest),
+        replayed: true,
+      };
     }
 
-    return {
-      order: existingOrderResult(racedOrder, payloadDigest),
-      replayed: true,
-    };
+    // P2002 bukan dari kunci idempotensi (outlet+crew+clientTransactionId).
+    // P2002 dari operasi lain tetap error generik (500), tanpa menebak
+    // dari keberadaan platformOrderId.
+    throw error;
   }
 }
 
@@ -967,6 +1029,15 @@ export function createPosRoutes({
 
         if (!updatedOrder || updatedOrder.outletId !== outletId) {
           throw new PosError("ORDER_NOT_FOUND", 404, "Transaksi tidak ditemukan.");
+        }
+
+        // Status order adalah otoritas: order yang dibatalkan tidak boleh diverifikasi.
+        if (updatedOrder.status === "CANCELLED") {
+          throw new PosError(
+            "ORDER_CANCELLED",
+            409,
+            "Transaksi ini sudah dibatalkan. Verifikasi QRIS tidak dapat dilakukan.",
+          );
         }
 
         const updatedPayments = updatedOrder.payments || [];
@@ -1199,7 +1270,15 @@ export function createPosRoutes({
       throw new PosError("VALIDATION_ERROR", 400, "ID transaksi tidak valid.");
     }
     const auth = c.get("auth");
-    await requireCrewOrManagerMembership(prisma, auth.userId, outletId);
+    const membership = await requireCrewOrManagerMembership(prisma, auth.userId, outletId);
+    // Pembatalan order adalah tindakan finansial: CREW wajib lewat persetujuan Manager.
+    if (membership.role === "CREW") {
+      throw new PosError(
+        "FORBIDDEN",
+        403,
+        "Pembatalan pesanan memerlukan persetujuan Manager.",
+      );
+    }
 
     let body;
     try {
@@ -1331,6 +1410,12 @@ export function createPosRoutes({
         }
 
         // 3. Guard kondisional: hanya satu request yang boleh mengubah status.
+        // Waste hanya untuk item yang masih aktif di order ini: item yang sudah dibatalkan
+        // lewat pembatalan item tidak boleh dicatat sebagai waste untuk kedua kalinya.
+        const wasteItems =
+          body.recordWaste && typeof tx.wasteRecord?.create === "function"
+            ? (order.items || []).filter((item) => !item.cancelledAt)
+            : [];
         const guard = await tx.order.updateMany({
           where: { id: order.id, outletId, status: "COMPLETED" },
           data: {
@@ -1339,7 +1424,7 @@ export function createPosRoutes({
             cancelledAt: cancelTime,
             cancelledById: auth.userId,
             cancellationReason: body.reason,
-            isWasteRecorded: Boolean(body.recordWaste),
+            isWasteRecorded: wasteItems.length > 0,
           },
         });
         if (guard.count !== 1) {
@@ -1354,27 +1439,23 @@ export function createPosRoutes({
           include: ORDER_INCLUDE,
         });
 
-        // 4. Penanganan Waste vs Pengembalian Stok
-        if (body.recordWaste) {
-          if (tx.wasteRecord?.create) {
-            for (let i = 0; i < (order.items || []).length; i++) {
-              const it = order.items[i];
-              await tx.wasteRecord.create({
-                data: {
-                  outletId,
-                  createdById: auth.userId,
-                  clientTransactionId: `waste:cancel:${order.id}:${it.id || i}`,
-                  itemName: `${it.productName} - ${it.variantName}`,
-                  category: "PRODUK_BATAL",
-                  quantity: new Prisma.Decimal(it.quantity.toString()),
-                  unit: "cup",
-                  description: `Pesanan dibatalkan #${order.orderNumber}: ${body.reason}`,
-                  wasteDate: cancelTime,
-                  createdAt: cancelTime,
-                },
-              });
-            }
-          }
+        // 4. Penulisan waste memakai daftar yang sama dengan penentu isWasteRecorded.
+        for (let i = 0; i < wasteItems.length; i++) {
+          const it = wasteItems[i];
+          await tx.wasteRecord.create({
+            data: {
+              outletId,
+              createdById: auth.userId,
+              clientTransactionId: `waste:cancel:${order.id}:${it.id || i}`,
+              itemName: `${it.productName} - ${it.variantName}`,
+              category: "PRODUK_BATAL",
+              quantity: new Prisma.Decimal(it.quantity.toString()),
+              unit: "cup",
+              description: `Pesanan dibatalkan #${order.orderNumber}: ${body.reason}`,
+              wasteDate: cancelTime,
+              createdAt: cancelTime,
+            },
+          });
         }
 
         // 5. Audit ditulis di transaksi yang sama agar tidak ada commit tanpa jejak.
@@ -1426,7 +1507,15 @@ export function createPosRoutes({
         throw new PosError("VALIDATION_ERROR", 400, "ID transaksi atau item tidak valid.");
       }
       const auth = c.get("auth");
-      await requireCrewOrManagerMembership(prisma, auth.userId, outletId);
+      const membership = await requireCrewOrManagerMembership(prisma, auth.userId, outletId);
+      // Sama seperti pembatalan penuh: CREW tidak boleh membatalkan item langsung.
+      if (membership.role === "CREW") {
+        throw new PosError(
+          "FORBIDDEN",
+          403,
+          "Pembatalan item memerlukan persetujuan Manager.",
+        );
+      }
 
       let body;
       try {
@@ -1548,7 +1637,7 @@ export function createPosRoutes({
 
           const cancelledAt = now();
           const guard = await tx.orderItem.updateMany({
-            where: { id: targetItem.id, cancelledAt: null },
+            where: { id: targetItem.id, orderId: order.id, cancelledAt: null },
             data: {
               cancelledAt,
               cancelledById: auth.userId,

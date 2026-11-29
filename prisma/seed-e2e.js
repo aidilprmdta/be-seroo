@@ -10,7 +10,7 @@ export const TEST_USERS = [
     id: "user-admin-pusat",
     email: "admin@seroo.local",
     name: "Admin Pusat Seroo",
-    password: "PasswordAdmin123!",
+    passwordEnvVar: "SEED_E2E_ADMIN_PUSAT_PASSWORD",
     role: "ADMIN_PUSAT",
     outletId: "outlet-rumbai",
   },
@@ -18,7 +18,7 @@ export const TEST_USERS = [
     id: "user-owner-mitra",
     email: "owner@seroo.local",
     name: "Owner Mitra Seroo",
-    password: "PasswordOwner123!",
+    passwordEnvVar: "SEED_E2E_OWNER_MITRA_PASSWORD",
     role: "OWNER_MITRA",
     outletId: "outlet-rumbai",
   },
@@ -26,7 +26,7 @@ export const TEST_USERS = [
     id: "user-manager-rumbai",
     email: "manager.rumbai@seroo.local",
     name: "Manager Rumbai",
-    password: "PasswordManager123!",
+    passwordEnvVar: "SEED_E2E_MANAGER_RUMBAI_PASSWORD",
     role: "MANAGER",
     outletId: "outlet-rumbai",
   },
@@ -34,7 +34,7 @@ export const TEST_USERS = [
     id: "user-crew-rumbai",
     email: "crew.rumbai@seroo.local",
     name: "Crew Rumbai",
-    password: "PasswordCrew123!",
+    passwordEnvVar: "SEED_E2E_CREW_RUMBAI_PASSWORD",
     role: "CREW",
     outletId: "outlet-rumbai",
   },
@@ -42,7 +42,7 @@ export const TEST_USERS = [
     id: "user-manager-panam",
     email: "manager.panam@seroo.local",
     name: "Manager Panam",
-    password: "PasswordManager123!",
+    passwordEnvVar: "SEED_E2E_MANAGER_PANAM_PASSWORD",
     role: "MANAGER",
     outletId: "outlet-panam",
   },
@@ -50,7 +50,7 @@ export const TEST_USERS = [
     id: "user-crew-panam",
     email: "crew.panam@seroo.local",
     name: "Crew Panam",
-    password: "PasswordCrew123!",
+    passwordEnvVar: "SEED_E2E_CREW_PANAM_PASSWORD",
     role: "CREW",
     outletId: "outlet-panam",
   },
@@ -318,7 +318,48 @@ export async function verifyDatabaseIdentity(prisma, expectedTarget) {
   };
 }
 
-export async function seedE2eData(prisma, { hashPasswordFn = hashPassword } = {}) {
+// Panjang minimum password akun seed E2E (konsisten dengan kebijakan dev-account seed).
+export const SEED_PASSWORD_MIN_LENGTH = 12;
+
+// Mengambil password akun seed E2E dari environment variable per identitas akun.
+// Fail-fast: nama env var yang hilang/kosong/terlalu pendek disebutkan, NILAI password
+// tidak pernah dicetak. Tidak ada default atau fallback credential di source code.
+export function resolveSeedUserPasswords(env = process.env) {
+  const missing = [];
+  const tooShort = [];
+  const passwords = new Map();
+
+  for (const user of TEST_USERS) {
+    const value = env[user.passwordEnvVar];
+    if (typeof value !== "string" || value.trim() === "") {
+      missing.push(user.passwordEnvVar);
+      continue;
+    }
+    if (value.length < SEED_PASSWORD_MIN_LENGTH) {
+      tooShort.push(user.passwordEnvVar);
+      continue;
+    }
+    passwords.set(user.id, value);
+  }
+
+  if (missing.length > 0 || tooShort.length > 0) {
+    const parts = [];
+    if (missing.length > 0) {
+      parts.push(`wajib diset dan tidak boleh kosong: ${missing.join(", ")}`);
+    }
+    if (tooShort.length > 0) {
+      parts.push(`minimal ${SEED_PASSWORD_MIN_LENGTH} karakter: ${tooShort.join(", ")}`);
+    }
+    throw new Error(`AKSES DITOLAK: password akun seed E2E tidak lengkap. ${parts.join("; ")}.`);
+  }
+
+  return passwords;
+}
+
+export async function seedE2eData(prisma, { hashPasswordFn = hashPassword, env = process.env } = {}) {
+  // Fail-fast SEBELUM ada penulisan: seluruh password akun seed wajib dari env.
+  const seedPasswords = resolveSeedUserPasswords(env);
+
   // 1. Seed Outlets
   for (const outlet of TEST_OUTLETS) {
     await prisma.outlet.upsert({
@@ -341,7 +382,7 @@ export async function seedE2eData(prisma, { hashPasswordFn = hashPassword } = {}
 
   // 2. Seed Users & Memberships
   for (const user of TEST_USERS) {
-    const passwordHash = await hashPasswordFn(user.password);
+    const passwordHash = await hashPasswordFn(seedPasswords.get(user.id));
     await prisma.user.upsert({
       where: { id: user.id },
       create: {
@@ -538,6 +579,9 @@ export async function seedE2eData(prisma, { hashPasswordFn = hashPassword } = {}
 
 async function main() {
   const target = assertSafeDatabaseForSeed(process.env.DATABASE_URL || "", process.env);
+  // Fail-fast kredensial sebelum membuka koneksi database: nama env var hilang
+  // dilaporkan tanpa pernah mencetak nilai password.
+  resolveSeedUserPasswords(process.env);
   const prisma = new PrismaClient();
   try {
     const identity = await verifyDatabaseIdentity(prisma, target);
