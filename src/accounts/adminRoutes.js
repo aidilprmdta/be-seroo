@@ -41,6 +41,26 @@ const outletListQuerySchema = z.object({
 }).strict();
 
 const accountStatusSchema = z.object({ isActive: z.boolean() }).strict();
+const membershipItemSchema = z
+  .object({
+    outletId: z.string().trim().min(1).max(64),
+    role: z.enum(["OWNER_MITRA", "MANAGER", "CREW"]),
+  })
+  .strict();
+
+const updateAccountSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    memberships: z.array(membershipItemSchema).min(1).max(50).optional(),
+  })
+  .strict()
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.email !== undefined ||
+      data.memberships !== undefined,
+  );
 const passwordResetRoles = ["OWNER_MITRA", "MANAGER", "CREW"];
 const accountListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
@@ -266,6 +286,130 @@ export function createAdminAccountRoutes({
     });
 
     return c.json({ success: true, data: { account: toAccountDto(account) } }, 201);
+  });
+
+  routes.patch("/accounts/:userId", authenticate, async (c) => {
+    const auth = c.get("auth");
+    await requireAdminPusat(prisma, auth.userId);
+    const userId = c.req.param("userId");
+    if (!userId || userId.length > 64) {
+      throw new AdminAccountError("VALIDATION_ERROR", 400, "ID akun tidak valid.");
+    }
+
+    const input = parseOrThrow(
+      updateAccountSchema,
+      await readJson(c),
+      "Data perubahan akun tidak valid.",
+    );
+
+    const currentAccount = await prisma.user.findUnique({
+      where: { id: userId },
+      select: accountSelect,
+    });
+    if (!currentAccount) {
+      throw new AdminAccountError("NOT_FOUND", 404, "Akun tidak ditemukan.");
+    }
+
+    const isTargetAdmin = currentAccount.memberships.some(
+      (membership) => membership.role === "ADMIN_PUSAT",
+    );
+    if (isTargetAdmin && input.memberships !== undefined) {
+      throw new AdminAccountError(
+        "ADMIN_ACCOUNT_PROTECTED",
+        403,
+        "Akses outlet akun Admin Pusat tidak dapat diubah dari manajemen akun.",
+      );
+    }
+
+    if (input.memberships !== undefined) {
+      const outletIds = input.memberships.map((m) => m.outletId);
+      if (new Set(outletIds).size !== outletIds.length) {
+        throw new AdminAccountError(
+          "VALIDATION_ERROR",
+          400,
+          "Outlet tidak boleh duplikat pada satu akun.",
+        );
+      }
+
+      const foundOutlets = await prisma.outlet.findMany({
+        where: { id: { in: outletIds } },
+        select: { id: true, isActive: true },
+      });
+      const outletMap = new Map(foundOutlets.map((o) => [o.id, o]));
+      for (const m of input.memberships) {
+        const outlet = outletMap.get(m.outletId);
+        if (!outlet) {
+          throw new AdminAccountError("NOT_FOUND", 404, "Outlet tidak ditemukan.");
+        }
+        if (!outlet.isActive) {
+          throw new AdminAccountError(
+            "OUTLET_INACTIVE",
+            409,
+            "Akun hanya dapat ditetapkan ke outlet aktif.",
+          );
+        }
+      }
+    }
+
+    let updatedAccount;
+    try {
+      updatedAccount = await prisma.$transaction(async (tx) => {
+        if (input.name !== undefined || input.email !== undefined) {
+          await tx.user.update({
+            where: { id: userId },
+            data: {
+              ...(input.name !== undefined ? { name: input.name } : {}),
+              ...(input.email !== undefined ? { email: input.email } : {}),
+            },
+          });
+        }
+
+        if (input.memberships !== undefined) {
+          await tx.outletMembership.deleteMany({
+            where: { userId },
+          });
+          await tx.outletMembership.createMany({
+            data: input.memberships.map((m) => ({
+              userId,
+              outletId: m.outletId,
+              role: m.role,
+            })),
+          });
+        }
+
+        return tx.user.findUnique({
+          where: { id: userId },
+          select: accountSelect,
+        });
+      });
+    } catch (error) {
+      if (error?.code === "P2002") {
+        throw new AdminAccountError(
+          "EMAIL_ALREADY_EXISTS",
+          409,
+          "Email sudah digunakan oleh akun lain.",
+        );
+      }
+      throw error;
+    }
+
+    await writeAuditLog(prisma, {
+      actorUserId: auth.userId,
+      sessionId: auth.sessionId,
+      action: "ACCOUNT_UPDATED",
+      resourceType: "User",
+      resourceId: userId,
+      metadata: {
+        updatedName: input.name !== undefined,
+        updatedEmail: input.email !== undefined,
+        membershipCount: input.memberships?.length,
+      },
+    });
+
+    return c.json({
+      success: true,
+      data: { account: toAccountDto(updatedAccount) },
+    });
   });
 
   routes.patch("/accounts/:userId/status", authenticate, async (c) => {
