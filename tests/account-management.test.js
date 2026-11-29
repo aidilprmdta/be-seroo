@@ -105,7 +105,9 @@ function createDatabase() {
       },
       async findMany({ where }) {
         return state.outlets
-          .filter((outlet) => outlet.isActive === where.isActive)
+          .filter((outlet) =>
+            where.isActive === undefined ? true : outlet.isActive === where.isActive,
+          )
           .sort((a, b) => a.name.localeCompare(b.name));
       },
     },
@@ -196,6 +198,17 @@ test("Admin Pusat can list accounts and active outlets and create an outlet-boun
   assert.deepEqual(
     outletsBody.data.outlets.map((outlet) => outlet.id),
     ["outlet-b", "outlet-a"],
+  );
+
+  const allOutletsResponse = await app.request(
+    "/api/v1/admin/outlets?includeInactive=true",
+    { headers: authenticatedHeaders("admin") },
+  );
+  assert.equal(allOutletsResponse.status, 200);
+  const allOutletsBody = await allOutletsResponse.json();
+  assert.deepEqual(
+    allOutletsBody.data.outlets.map((outlet) => outlet.id).sort(),
+    ["outlet-a", "outlet-b", "outlet-off"],
   );
 
   const createResponse = await app.request("/api/v1/admin/accounts", {

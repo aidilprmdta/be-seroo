@@ -252,3 +252,20 @@ Seroo API listening on port 3000
 Failed running 'src/index.js'. Waiting for file changes before restarting...
 Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\receipt\\errors.js'
 Restarting 'src/index.js'
+Seroo API listening on port 3000
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\shift-handover\\errors.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Failed running 'src/index.js'. Waiting for file changes before restarting...
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\pos\\routes.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\src\\app.js'
+Restarting 'src/index.js'
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\zod\\v4\\core\\api.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Change detected in 'C:\\Users\\ASUS\\Aidil\\sero-system\\backend\\node_modules\\@prisma\\client\\runtime\\library.js'
+Restarting 'src/index.js'
+Seroo API listening on port 3000
+Failed running 'src/index.js'. Waiting for file changes before restarting...
