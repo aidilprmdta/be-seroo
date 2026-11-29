@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Menjalankan test PostgreSQL nyata (tests/pos-concurrency.pg.test.js) dan GAGAL bila test tidak
+// Menjalankan test PostgreSQL nyata (konkurensi + cash-flow) dan GAGAL bila test tidak
 // benar-benar berjalan: tanpa TEST_DATABASE_URL, URL tidak aman, PG_RACE_ITERATIONS tidak valid,
 // ada test yang dilewati, atau tidak ada test yang dijalankan.
 // (Nama berkas sengaja tidak cocok dengan pola penemuan otomatis `node --test`, jadi `npm test`
@@ -34,7 +34,13 @@ console.log(
 
 const child = spawn(
   process.execPath,
-  ["--test", "--test-concurrency=1", "--test-reporter=tap", "tests/pos-concurrency.pg.test.js"],
+  [
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "tests/pos-concurrency.pg.test.js",
+    "tests/cash-flow.pg.test.js",
+  ],
   { cwd: root, env: { ...env, PG_RACE_ITERATIONS: String(iterations) }, stdio: ["ignore", "pipe", "inherit"] },
 );
 
