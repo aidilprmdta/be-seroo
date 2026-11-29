@@ -15,6 +15,17 @@ import {
 const ACCESS_TOKEN_SECRET = "test-access-secret-at-least-32-characters";
 const NOW = new Date("2026-11-19T10:00:00.000Z");
 
+// Password seed E2E hanya untuk unit test in-memory; bukan credential nyata dan
+// tidak pernah dipakai untuk koneksi database sungguhan.
+const TEST_SEED_ENV = {
+  SEED_E2E_ADMIN_PUSAT_PASSWORD: "test-seed-admin-password",
+  SEED_E2E_OWNER_MITRA_PASSWORD: "test-seed-owner-password",
+  SEED_E2E_MANAGER_RUMBAI_PASSWORD: "test-seed-manager-rumbai-password",
+  SEED_E2E_CREW_RUMBAI_PASSWORD: "test-seed-crew-rumbai-password",
+  SEED_E2E_MANAGER_PANAM_PASSWORD: "test-seed-manager-panam-password",
+  SEED_E2E_CREW_PANAM_PASSWORD: "test-seed-crew-panam-password",
+};
+
 function createToken(userId, sessionId = `session-${userId}`) {
   return createAccessToken({
     userId,
@@ -613,7 +624,7 @@ test("1. SEED DATA IDEMPOTENCY: Menjalankan seed 2 kali tidak membuat duplikasi"
   const { prisma, state } = createOperationalDatabase();
 
   // Eksekusi seed pertama
-  const summary1 = await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  const summary1 = await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
   assert.equal(summary1.outlets, 2);
   assert.equal(summary1.users, 6);
   assert.equal(summary1.products, 4);
@@ -623,7 +634,7 @@ test("1. SEED DATA IDEMPOTENCY: Menjalankan seed 2 kali tidak membuat duplikasi"
   const initialVariantsCount = state.variants.length;
 
   // Eksekusi seed kedua (idempoten)
-  const summary2 = await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  const summary2 = await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
   assert.equal(summary2.outlets, 2);
   assert.equal(state.users.length, initialUsersCount, "User tidak boleh bertambah (idempoten)");
   assert.equal(state.products.length, initialProductsCount, "Produk tidak boleh bertambah (idempoten)");
@@ -633,7 +644,7 @@ test("1. SEED DATA IDEMPOTENCY: Menjalankan seed 2 kali tidak membuat duplikasi"
 test("2. AUTH & RBAC E2E: Admin Pusat, Owner Mitra, Manager, Crew memiliki hak akses terisolasi", async () => {
   const { prisma, state } = createOperationalDatabase();
   console.error("DEBUG test2: state.memberships before seed:", state.memberships.map(m => m.userId));
-  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
   console.error("DEBUG test2: state.memberships after seed:", state.memberships.map(m => m.userId));
   console.error("DEBUG test2: state.users:", state.users.map(u => u.id));
   const app = createApp({
@@ -678,7 +689,7 @@ test("2. AUTH & RBAC E2E: Admin Pusat, Owner Mitra, Manager, Crew memiliki hak a
 test("3. CATALOG & AVAILABILITY E2E: Menu yang tidak aktif/tersedia di outlet ditolak saat checkout POS", async () => {
   const { prisma, state } = createOperationalDatabase();
   console.error("DEBUG test3: availabilities before seed:", state.availabilities.length);
-  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
   console.error("DEBUG test3: availabilities after seed:", state.availabilities.map(a => ({outletId: a.outletId, productId: a.productId, isAvailable: a.isAvailable})));
   console.error("DEBUG test3: availabilities:", state.availabilities.map(a => ({outletId: a.outletId, productId: a.productId, isAvailable: a.isAvailable})));
 
@@ -724,7 +735,7 @@ test("3. CATALOG & AVAILABILITY E2E: Menu yang tidak aktif/tersedia di outlet di
 
 test("4. POS OPERASIONAL E2E: Checkout Tunai, QRIS Manual, dan Split Payment dengan Idempotensi", async () => {
   const { prisma, state } = createOperationalDatabase();
-  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
 
   const app = createApp({
     prisma,
@@ -817,7 +828,7 @@ test("4. POS OPERASIONAL E2E: Checkout Tunai, QRIS Manual, dan Split Payment den
 
 test("5. LOSS REPORT LIFECYCLE E2E: Crew lapor PENDING -> Manager APPROVE (stok berkurang) & REJECT", async () => {
   const { prisma, state } = createOperationalDatabase();
-  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}` });
+  await seedE2eData(prisma, { hashPasswordFn: async (p) => `hash-${p}`, env: TEST_SEED_ENV });
 
   const app = createApp({
     prisma,
