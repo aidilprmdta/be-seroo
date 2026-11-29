@@ -1,9 +1,3 @@
-// Receipt-specific errors used by backend/src/receipt/routes.js
-export class PosError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = "PosError";
-    this.code = code;
-    this.status = status;
-  }
-}
+// Re-export kelas error bersama supaya `app.onError` mengenali instanceof-nya
+// (sebelumnya kelas lokal membuat 400/403 berubah menjadi 500).
+export { PosError } from "../pos/errors.js";

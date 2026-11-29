@@ -8,6 +8,11 @@ import { createApp } from "../src/app.js";
 import { createAccessToken } from "../src/auth/tokens.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL || process.env.POSTGRESQL_URL;
+if (process.env.REQUIRE_PG_TESTS !== "1") {
+  // Dipanggil oleh `npm test` biasa: jangan menyentuh database.
+  console.warn("[cash-flow.pg.test] SKIP: jalankan lewat `npm run test:pg`.");
+  process.exit(0);
+}
 if (!dbUrl) {
   console.warn("[cash-flow.pg.test] SKIP: TEST_DATABASE_URL tidak disetel.");
   process.exit(0);

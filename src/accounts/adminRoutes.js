@@ -36,6 +36,10 @@ const createAccountSchema = z
   })
   .strict();
 
+const outletListQuerySchema = z.object({
+  includeInactive: z.enum(["true", "false"]).optional(),
+}).strict();
+
 const accountStatusSchema = z.object({ isActive: z.boolean() }).strict();
 const passwordResetRoles = ["OWNER_MITRA", "MANAGER", "CREW"];
 const accountListQuerySchema = z.object({
@@ -165,9 +169,14 @@ export function createAdminAccountRoutes({
   routes.get("/outlets", authenticate, async (c) => {
     const auth = c.get("auth");
     await requireAdminPusat(prisma, auth.userId);
+    const { includeInactive } = parseOrThrow(
+      outletListQuerySchema,
+      c.req.query(),
+      "Filter outlet tidak valid.",
+    );
     const outlets = await prisma.outlet.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, code: true },
+      where: includeInactive === "true" ? {} : { isActive: true },
+      select: { id: true, name: true, code: true, isActive: true },
       orderBy: { name: "asc" },
     });
 

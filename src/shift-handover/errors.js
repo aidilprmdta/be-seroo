@@ -1,9 +1,2 @@
-// ShiftHandover-specific errors used by backend/src/shift-handover/routes.js
-export class PosError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = "PosError";
-    this.code = code;
-    this.status = status;
-  }
-}
+// Re-export kelas error bersama supaya `app.onError` mengenali instanceof-nya.
+export { PosError } from "../pos/errors.js";
