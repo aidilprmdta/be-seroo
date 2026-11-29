@@ -59,6 +59,18 @@ function createDatabase() {
           }
           return null;
         },
+        async findUnique({ where }) {
+          const key = where.userId_outletId;
+          const roles = {
+            manager: "MANAGER",
+            owner: "OWNER_MITRA",
+            crew: "CREW",
+          };
+          if (key?.outletId === "outlet-a" && roles[key.userId]) {
+            return { role: roles[key.userId], outlet: { isActive: true } };
+          }
+          return null;
+        },
       },
       auditLog: {
         async findMany() {
@@ -114,4 +126,29 @@ test("audit log memvalidasi filter query", async () => {
   });
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error.code, "VALIDATION_ERROR");
+});
+
+test("audit outlet dapat dibaca Manager dan Owner Mitra, ditolak untuk Crew", async () => {
+  const { prisma } = createDatabase();
+  const app = createApp({
+    prisma,
+    authConfig: { accessTokenSecret: SECRET },
+    auditOptions: { now: () => NOW },
+  });
+
+  for (const userId of ["manager", "owner"]) {
+    const response = await app.request("/api/v1/outlets/outlet-a/audit-logs", {
+      headers: { Authorization: `Bearer ${tokenFor(userId)}` },
+    });
+    assert.equal(response.status, 200, `${userId} harus boleh membaca audit`);
+    const body = await response.json();
+    assert.equal(body.data.outletId, "outlet-a");
+    assert.ok(Array.isArray(body.data.auditLogs));
+  }
+
+  const crewResponse = await app.request("/api/v1/outlets/outlet-a/audit-logs", {
+    headers: { Authorization: `Bearer ${tokenFor("crew")}` },
+  });
+  assert.equal(crewResponse.status, 403);
+  assert.equal((await crewResponse.json()).error.code, "FORBIDDEN");
 });

@@ -228,14 +228,16 @@ test("crew ditolak walaupun punya membership outlet", async () => {
   assert.equal(database.calls.length, 0);
 });
 
-test("owner mitra ditolak dari endpoint manager", async () => {
+test("owner mitra dapat membaca audit outlet yang sama (read-only)", async () => {
   const database = createDatabase();
   const app = makeApp(database);
 
   const response = await request(app, "/api/v1/outlets/outlet-a/audit-logs", "owner-a");
 
-  assert.equal(response.status, 403);
-  assert.equal(database.calls.length, 0);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.data.outletId, "outlet-a");
+  assert.ok(Array.isArray(body.data.auditLogs));
 });
 
 test("request tanpa autentikasi ditolak", async () => {

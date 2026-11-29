@@ -64,6 +64,7 @@ export function createReceiptRoutes({
         COALESCE(SUM(o.total), 0) AS totalSales
       FROM "Order" o
       WHERE o.outletId = ${outletId}
+        AND o.status = 'COMPLETED'
         AND o.createdAt >= ${new Date(startDate + "T00:00:00")}
         AND o.createdAt <= ${new Date(endDate + "T23:59:59")}
       GROUP BY 1
@@ -76,6 +77,7 @@ export function createReceiptRoutes({
         SUM(e.amount) AS totalExpenses
       FROM "Expense" e
       WHERE e.outletId = ${outletId}
+        AND e.status = 'ACTIVE'
         AND e.createdAt >= ${new Date(startDate + "T00:00:00")}
         AND e.createdAt <= ${new Date(endDate + "T23:59:59")}
       GROUP BY 1
@@ -116,6 +118,10 @@ export function createReceiptRoutes({
             totalExpenses: new Intl.NumberFormat("id-ID", { style: "decimal" }).format(totalExpenses),
             netCash: new Intl.NumberFormat("id-ID", { style: "decimal" }).format(netCash),
             orderCount: rows.reduce((s, r) => s + r.orderCount, 0),
+            // Nilai numerik untuk client (field string di atas dipertahankan kompatibel).
+            totalSalesAmount: totalSales,
+            totalExpensesAmount: totalExpenses,
+            netCashAmount: netCash,
           },
           dailyRows: rows,
         },
