@@ -122,15 +122,18 @@ async function requireManagerMembership(prisma, userId, outletId) {
     where: { userId_outletId: { userId, outletId } },
     include: { outlet: { select: { isActive: true } } },
   });
+  // Figma "Owner Mitra · Audit Log": owner outlet boleh membaca audit operasional
+  // outlet yang sama (read-only). Aksi sensitif tetap tersaring MANAGER_EXCLUDED_ACTIONS.
+  const allowedRoles = ["MANAGER", "OWNER", "OWNER_MITRA"];
   if (
     !membership ||
     !membership.outlet?.isActive ||
-    membership.role !== "MANAGER"
+    !allowedRoles.includes(membership.role)
   ) {
     throw new AuditError(
       "FORBIDDEN",
       403,
-      "Hanya Manager outlet ini yang dapat melihat audit.",
+      "Hanya Manager atau Owner outlet ini yang dapat melihat audit.",
     );
   }
 }
