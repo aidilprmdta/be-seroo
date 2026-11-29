@@ -52,7 +52,10 @@ export async function listAdminCatalog(prisma) {
   };
 }
 
-export async function createProduct(prisma, { name, description, category, imageUrl, variants }) {
+export async function createProduct(
+  prisma,
+  { name, description, category, imageUrl, variants, actorUserId },
+) {
   const trimmedName = name?.trim();
   if (!trimmedName) {
     throw new CatalogAdminError("VALIDATION_ERROR", 400, "Nama produk wajib diisi.");
@@ -93,6 +96,26 @@ export async function createProduct(prisma, { name, description, category, image
       variants: true,
     },
   });
+
+  // Produk master baru langsung tersedia di semua outlet aktif. Tanpa baris
+  // OutletProductAvailability, POS Crew tidak pernah menampilkan produk ini.
+  if (actorUserId && prisma.outletProductAvailability?.createMany && prisma.outlet?.findMany) {
+    const outlets = await prisma.outlet.findMany({
+      where: { isActive: true },
+      select: { id: true },
+    });
+    if (outlets.length > 0) {
+      await prisma.outletProductAvailability.createMany({
+        data: outlets.map((outlet) => ({
+          outletId: outlet.id,
+          productId: created.id,
+          isAvailable: true,
+          updatedById: actorUserId,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
 
   return {
     ...created,

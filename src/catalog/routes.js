@@ -71,7 +71,7 @@ export function createCatalogAdminRoutes({
     const auth = c.get("auth");
     await requireAdminPusat(prisma, auth.userId);
     const body = await readJson(c);
-    const product = await createProduct(prisma, body);
+    const product = await createProduct(prisma, { ...body, actorUserId: auth.userId });
     return c.json({ success: true, data: { product } }, 201);
   });
 

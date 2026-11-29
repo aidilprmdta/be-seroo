@@ -94,6 +94,26 @@ export function createOutletAdminRoutes({
       },
     });
 
+    // Outlet baru langsung mendapat baris ketersediaan untuk seluruh produk aktif,
+    // supaya POS Crew tidak kosong sampai Manager menyalakan menu satu per satu.
+    if (prisma.outletProductAvailability?.createMany && prisma.product?.findMany) {
+      const products = await prisma.product.findMany({
+        where: { isActive: true },
+        select: { id: true },
+      });
+      if (products.length > 0) {
+        await prisma.outletProductAvailability.createMany({
+          data: products.map((product) => ({
+            outletId: outlet.id,
+            productId: product.id,
+            isAvailable: true,
+            updatedById: auth.userId,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    }
+
     await writeAuditLog(prisma, {
       actorUserId: auth.userId,
       sessionId: auth.sessionId,
