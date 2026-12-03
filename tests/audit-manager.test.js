@@ -120,6 +120,20 @@ function createDatabase({ entries = null } = {}) {
             return false;
           }
           if (where.outcome && row.outcome !== where.outcome) return false;
+          if (where.OR) {
+            const matched = where.OR.some((clause) => {
+              if ("actorUserId" in clause) return row.actorUserId === null;
+              const none = clause.actor?.is?.memberships?.none ?? clause.actor?.memberships?.none;
+              if (!none) return false;
+              const actorIsAdmin = MEMBERSHIPS.some(
+                (membership) =>
+                  membership.userId === row.actorUserId &&
+                  membership.role === none.role,
+              );
+              return !actorIsAdmin;
+            });
+            if (!matched) return false;
+          }
           if (where.createdAt?.gte && row.createdAt < where.createdAt.gte) {
             return false;
           }
@@ -577,4 +591,124 @@ test("admin pusat tetap melihat event akun dan metadata email asli", async () =>
   assert.equal(created.metadata.email, "new@seroo.test");
 });
 
+
+test("aktivitas akun pusat tidak muncul di riwayat outlet manager", async () => {
+  const entries = [
+    createEntry({ id: "crew-order", action: "ORDER_CREATED" }),
+    createEntry({
+      id: "admin-order",
+      actorUserId: "admin",
+      actor: { id: "admin", name: "Dev Admin", email: "dev@seroo.test" },
+      action: "ORDER_CREATED",
+    }),
+    createEntry({
+      id: "admin-account-created",
+      actorUserId: "admin",
+      actor: { id: "admin", name: "Dev Admin", email: "dev@seroo.test" },
+      action: "ACCOUNT_CREATED",
+      resourceType: "User",
+      metadata: { role: "CREW", email: "new@seroo.test" },
+    }),
+    createEntry({
+      id: "admin-availability",
+      actorUserId: "admin",
+      actor: { id: "admin", name: "Dev Admin", email: "dev@seroo.test" },
+      action: "PRODUCT_AVAILABILITY_DISABLED",
+      resourceType: "OutletProductAvailability",
+    }),
+  ];
+  const database = createDatabase({ entries });
+  const app = makeApp(database);
+
+  const response = await request(app, "/api/v1/outlets/outlet-a/audit-logs", "manager-a");
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    body.data.auditLogs.map((row) => row.id),
+    ["crew-order"],
+  );
+  assert.deepEqual(database.calls[0].where.OR, [
+    { actorUserId: null },
+    { actor: { is: { memberships: { none: { role: "ADMIN_PUSAT" } } } } },
+  ]);
+
+  const pusat = await request(app, "/api/v1/admin/audit-logs?pageSize=10", "admin");
+  const pusatBody = await pusat.json();
+  const pusatIds = pusatBody.data.auditLogs.map((row) => row.id);
+  assert.equal(pusat.status, 200);
+  for (const id of ["admin-order", "admin-account-created", "admin-availability"]) {
+    assert.equal(pusatIds.includes(id), true, id);
+  }
+});
+
+test("aktivitas sistem tanpa aktor tetap terlihat selama berada di outlet", async () => {
+  const entries = [
+    createEntry({
+      id: "system-entry",
+      actorUserId: null,
+      actor: null,
+      action: "ORDER_REPLAYED",
+    }),
+  ];
+  const database = createDatabase({ entries });
+  const app = makeApp(database);
+
+  const response = await request(app, "/api/v1/outlets/outlet-a/audit-logs", "manager-a");
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    body.data.auditLogs.map((row) => row.id),
+    ["system-entry"],
+  );
+});
+
+test("manipulasi outletId lewat query ditolak dan tidak memakai parameter itu", async () => {
+  const database = createDatabase();
+  const app = makeApp(database);
+
+  const response = await request(app, "/api/v1/outlets/outlet-a/audit-logs?outletId=outlet-b", "manager-a");
+
+  assert.equal(response.status, 400);
+  assert.equal(database.calls.length, 0);
+});
+
+test("filter pengguna dan status tetap berlaku setelah pembatasan aktor pusat", async () => {
+  const entries = [
+    createEntry({ id: "crew-order", action: "ORDER_CREATED" }),
+    createEntry({
+      id: "crew-failure",
+      action: "ORDER_CREATED",
+      outcome: "FAILURE",
+    }),
+    createEntry({
+      id: "admin-order",
+      actorUserId: "admin",
+      action: "ORDER_CREATED",
+    }),
+  ];
+  const database = createDatabase({ entries });
+  const app = makeApp(database);
+
+  const byActor = await request(
+    app,
+    "/api/v1/outlets/outlet-a/audit-logs?actorUserId=crew-a&outcome=SUCCESS",
+    "manager-a",
+  );
+  const byActorBody = await byActor.json();
+  assert.deepEqual(
+    byActorBody.data.auditLogs.map((row) => row.id),
+    ["crew-order"],
+  );
+  assert.equal(database.calls[0].where.actorUserId, "crew-a");
+
+  const byAdminActor = await request(
+    app,
+    "/api/v1/outlets/outlet-a/audit-logs?actorUserId=admin",
+    "manager-a",
+  );
+  const byAdminActorBody = await byAdminActor.json();
+  assert.deepEqual(byAdminActorBody.data.auditLogs, []);
+});
 

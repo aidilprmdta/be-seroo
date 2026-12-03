@@ -90,9 +90,11 @@ export function createAuditRoutes({ prisma, accessTokenSecret, now = () => new D
 }
 
 const MANAGER_SENSITIVE_KEY = /(email|phone|telepon|whatsapp)/i;
+// Aksi administrasi akun adalah milik audit pusat, bukan riwayat operasional outlet.
 const MANAGER_EXCLUDED_ACTIONS = [
   "ACCOUNT_ACTIVATED",
   "ACCOUNT_DEACTIVATED",
+  "ACCOUNT_UPDATED",
   "PASSWORD_RESET",
 ];
 
@@ -161,7 +163,16 @@ function jakartaDayStart(dateKey) {
 }
 
 function buildManagerWhere(outletId, query) {
-  const where = { outletId, action: { notIn: MANAGER_EXCLUDED_ACTIONS } };
+  const where = {
+    outletId,
+    action: { notIn: MANAGER_EXCLUDED_ACTIONS },
+    // Riwayat outlet hanya memuat aktivitas akun outlet. Aktivitas akun pusat tetap
+    // tercatat, tetapi hanya terlihat pada audit pusat.
+    OR: [
+      { actorUserId: null },
+      { actor: { is: { memberships: { none: { role: "ADMIN_PUSAT" } } } } },
+    ],
+  };
   if (query.action) where.action = query.action;
   if (query.resourceType) where.resourceType = query.resourceType;
   if (query.actorUserId) where.actorUserId = query.actorUserId;
