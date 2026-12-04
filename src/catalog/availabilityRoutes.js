@@ -109,9 +109,12 @@ export function createCatalogAvailabilityRoutes({
         "ADMIN_PUSAT",
       ]);
 
-      // Ambil seluruh produk aktif secara global beserta ketersediaannya khusus pada outlet ini
+      // Ambil produk aktif (global + khusus outlet ini) beserta ketersediaannya
       const products = await prisma.product.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          OR: [{ outletId: null }, { outletId }],
+        },
         select: {
           id: true,
           name: true,
@@ -119,6 +122,7 @@ export function createCatalogAvailabilityRoutes({
           description: true,
           imageUrl: true,
           isActive: true,
+          outletId: true,
           variants: {
             where: { isActive: true },
             select: { id: true, name: true, price: true },
@@ -211,13 +215,21 @@ export function createCatalogAvailabilityRoutes({
       // Periksa apakah produk ada di sistem
       const product = await prisma.product.findUnique({
         where: { id: productId },
-        select: { id: true, name: true, isActive: true },
+        select: { id: true, name: true, isActive: true, outletId: true },
       });
       if (!product) {
         throw new OutletAvailabilityError(
           "NOT_FOUND",
           404,
           "Produk tidak ditemukan.",
+        );
+      }
+      // Menu khusus outlet lain tidak boleh dinyalakan di outlet ini.
+      if (product.outletId && product.outletId !== outletId) {
+        throw new OutletAvailabilityError(
+          "NOT_FOUND",
+          404,
+          "Produk tidak ditemukan untuk outlet ini.",
         );
       }
 
