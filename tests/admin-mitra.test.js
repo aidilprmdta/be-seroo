@@ -80,7 +80,8 @@ function createDatabase() {
       async findFirst({ where }) {
         return state.memberships.find((m) => {
           if (where.userId && m.userId !== where.userId) return false;
-          if (where.role && m.role !== where.role) return false;
+          if (where.role && typeof where.role === "string" && m.role !== where.role) return false;
+          if (where.role?.in && !where.role.in.includes(m.role)) return false;
           if (where.outletId && m.outletId !== where.outletId) return false;
           return true;
         }) || null;
@@ -177,11 +178,23 @@ function createDatabase() {
       },
     },
     product: {
-      async findMany() {
-        return state.products.map((p) => ({
-          ...p,
-          variants: state.variants.filter((v) => v.productId === p.id),
-        }));
+      async findMany({ where } = {}) {
+        return state.products
+          .filter((p) => {
+            if (where?.isActive !== undefined && p.isActive !== where.isActive) return false;
+            if (Array.isArray(where?.OR)) {
+              return where.OR.some((clause) =>
+                clause.outletId === null
+                  ? (p.outletId ?? null) === null
+                  : p.outletId === clause.outletId,
+              );
+            }
+            return true;
+          })
+          .map((p) => ({
+            ...p,
+            variants: state.variants.filter((v) => v.productId === p.id),
+          }));
       },
       async findUnique({ where }) {
         return state.products.find((p) => p.id === where.id) || null;
@@ -194,6 +207,7 @@ function createDatabase() {
           category: data.category || null,
           imageUrl: data.imageUrl || null,
           isActive: data.isActive !== undefined ? data.isActive : true,
+          outletId: data.outletId ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -224,8 +238,12 @@ function createDatabase() {
       },
     },
     productVariant: {
-      async findUnique({ where }) {
-        return state.variants.find((v) => v.id === where.id) || null;
+      async findUnique({ where, include }) {
+        const variant = state.variants.find((v) => v.id === where.id) || null;
+        if (!variant) return null;
+        if (!include?.product) return variant;
+        const product = state.products.find((p) => p.id === variant.productId);
+        return { ...variant, product: { outletId: product?.outletId ?? null } };
       },
       async update({ where, data }) {
         const idx = state.variants.findIndex((v) => v.id === where.id);
@@ -335,7 +353,7 @@ test("AUTHORIZATION BOUNDARY: Owner Mitra, Manager, dan Crew ditolak (403) saat 
     catalogOptions: { now: () => NOW },
   });
 
-  // Owner Mitra ditolak
+  // Owner Mitra tanpa memilih outlet: wajib pilih outlet dulu
   const ownerMitraAttempt = await app.request("/api/v1/admin/catalog/products", {
     method: "POST",
     headers: { Authorization: `Bearer ${ownerMitraToken}`, "Content-Type": "application/json" },
@@ -344,9 +362,21 @@ test("AUTHORIZATION BOUNDARY: Owner Mitra, Manager, dan Crew ditolak (403) saat 
       variants: [{ name: "Regular", price: "20000.00" }],
     }),
   });
-  assert.equal(ownerMitraAttempt.status, 403);
+  assert.equal(ownerMitraAttempt.status, 400);
   const ownerMitraBody = await ownerMitraAttempt.json();
-  assert.equal(ownerMitraBody.error.code, "FORBIDDEN");
+  assert.equal(ownerMitraBody.error.code, "VALIDATION_ERROR");
+
+  // Owner Mitra memakai outlet yang bukan miliknya: ditolak
+  const foreignOutletAttempt = await app.request("/api/v1/admin/catalog/products", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${ownerMitraToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      outletId: "outlet-panam",
+      name: "Menu Outlet Lain",
+      variants: [{ name: "Regular", price: "20000.00" }],
+    }),
+  });
+  assert.equal(foreignOutletAttempt.status, 403);
 
   // Manager ditolak
   const managerAttempt = await app.request("/api/v1/admin/catalog/variants/var-reg", {
@@ -363,6 +393,71 @@ test("AUTHORIZATION BOUNDARY: Owner Mitra, Manager, dan Crew ditolak (403) saat 
     body: JSON.stringify({ name: "Topping Liar", price: "1000.00" }),
   });
   assert.equal(crewAttempt.status, 403);
+});
+
+// -------------------------------------------------------------------------
+// 3. OWNER MITRA: Menu & harga khusus outletnya
+// -------------------------------------------------------------------------
+test("OWNER MITRA: menambah menu & harga khusus outletnya", async () => {
+  const { prisma, state } = createDatabase();
+  const ownerToken = createToken("user-owner-rumbai");
+  const app = createApp({
+    prisma,
+    authConfig: { accessTokenSecret: ACCESS_TOKEN_SECRET },
+    catalogOptions: { now: () => NOW },
+  });
+
+  const createRes = await app.request("/api/v1/admin/catalog/products", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      outletId: "outlet-rumbai",
+      name: "Es Kopi Susu Rumbai",
+      category: "Coffee",
+      variants: [{ name: "Regular", price: "9000.00" }],
+    }),
+  });
+  assert.equal(createRes.status, 201);
+  const created = (await createRes.json()).data.product;
+  assert.equal(created.outletId, "outlet-rumbai");
+
+  // Ubah harga menu miliknya sendiri
+  const variantId = created.variants[0].id;
+  const priceRes = await app.request(`/api/v1/admin/catalog/variants/${variantId}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ outletId: "outlet-rumbai", price: "9500.00" }),
+  });
+  assert.equal(priceRes.status, 200);
+  assert.equal((await priceRes.json()).data.variant.price, "9500");
+
+  // Produk pusat tidak boleh diubah owner
+  const globalProductRes = await app.request("/api/v1/admin/catalog/products/prod-tea", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ outletId: "outlet-rumbai", name: "Diubah Owner" }),
+  });
+  assert.equal(globalProductRes.status, 403);
+
+  // Harga varian produk pusat juga tidak boleh diubah owner
+  const globalVariantRes = await app.request("/api/v1/admin/catalog/variants/var-reg", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ outletId: "outlet-rumbai", price: "1.00" }),
+  });
+  assert.equal(globalVariantRes.status, 403);
+
+  // Daftar untuk owner: produk pusat + produk outletnya, bukan outlet lain
+  const listRes = await app.request("/api/v1/admin/catalog/products?outletId=outlet-rumbai", {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  assert.equal(listRes.status, 200);
+  const listed = (await listRes.json()).data.products;
+  assert.deepEqual(
+    listed.map((product) => product.id).sort(),
+    ["prod-tea", created.id].sort(),
+  );
+  assert.equal(state.products.find((p) => p.id === created.id).outletId, "outlet-rumbai");
 });
 
 test("OUTLET SCOPE: daftar dan detail outlet hanya mengembalikan outlet yang diizinkan", async () => {

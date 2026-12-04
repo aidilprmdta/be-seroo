@@ -28,6 +28,57 @@ async function requireAdminPusat(prisma, userId) {
   }
 }
 
+// Admin Pusat mengelola produk global (outletId null). Owner Mitra hanya boleh
+// mengelola menu outlet yang dia miliki, jadi scope-nya { outletId }.
+async function resolveCatalogScope(prisma, userId, requestedOutletId) {
+  const adminMembership = await prisma.outletMembership.findFirst({
+    where: { userId, role: "ADMIN_PUSAT" },
+  });
+  if (adminMembership) {
+    return { isAdminPusat: true, outletId: undefined };
+  }
+
+  const ownerMembership = await prisma.outletMembership.findFirst({
+    where: { userId, role: { in: ["OWNER_MITRA", "OWNER"] } },
+  });
+  if (!ownerMembership) {
+    throw new CatalogAdminError(
+      "FORBIDDEN",
+      403,
+      "Hanya Admin Pusat / Brand Owner atau Owner Mitra outlet yang berwenang mengatur menu dan harga.",
+    );
+  }
+
+  if (
+    !requestedOutletId ||
+    typeof requestedOutletId !== "string" ||
+    requestedOutletId.length > 64
+  ) {
+    throw new CatalogAdminError(
+      "VALIDATION_ERROR",
+      400,
+      "Pilih outlet terlebih dahulu untuk mengelola menu outlet.",
+    );
+  }
+
+  const scopedMembership = await prisma.outletMembership.findFirst({
+    where: {
+      userId,
+      outletId: requestedOutletId,
+      role: { in: ["OWNER_MITRA", "OWNER"] },
+    },
+  });
+  if (!scopedMembership) {
+    throw new CatalogAdminError(
+      "FORBIDDEN",
+      403,
+      "Anda tidak berwenang mengatur menu untuk outlet ini.",
+    );
+  }
+
+  return { isAdminPusat: false, outletId: requestedOutletId };
+}
+
 async function readJson(c) {
   try {
     const raw = await c.req.json();
@@ -58,49 +109,57 @@ export function createCatalogAdminRoutes({
     authenticationMiddleware ??
     createAuthenticationMiddleware({ prisma, accessTokenSecret, now });
 
-  // List all catalog items (Admin view)
+  // List catalog items: Admin Pusat (semua) / Owner Mitra (global + outletnya)
   routes.get("/products", authenticate, async (c) => {
     const auth = c.get("auth");
-    await requireAdminPusat(prisma, auth.userId);
-    const data = await listAdminCatalog(prisma);
+    const scope = await resolveCatalogScope(prisma, auth.userId, c.req.query("outletId"));
+    const data = await listAdminCatalog(prisma, { outletId: scope.outletId });
     return c.json({ success: true, data });
   });
 
   // Create product
   routes.post("/products", authenticate, async (c) => {
     const auth = c.get("auth");
-    await requireAdminPusat(prisma, auth.userId);
     const body = await readJson(c);
-    const product = await createProduct(prisma, { ...body, actorUserId: auth.userId });
+    const scope = await resolveCatalogScope(prisma, auth.userId, body.outletId);
+    const product = await createProduct(prisma, {
+      ...body,
+      actorUserId: auth.userId,
+      outletId: scope.isAdminPusat ? null : scope.outletId,
+    });
     return c.json({ success: true, data: { product } }, 201);
   });
 
   // Update product
   routes.patch("/products/:id", authenticate, async (c) => {
     const auth = c.get("auth");
-    await requireAdminPusat(prisma, auth.userId);
     const productId = c.req.param("id");
     const body = await readJson(c);
-    const product = await updateProduct(prisma, productId, body);
+    const scope = await resolveCatalogScope(prisma, auth.userId, body.outletId);
+    const product = await updateProduct(prisma, productId, body, {
+      outletId: scope.outletId,
+    });
     return c.json({ success: true, data: { product } });
   });
 
   // Create variant for an existing product
   routes.post("/variants", authenticate, async (c) => {
     const caller = c.get("auth");
-    await requireAdminPusat(prisma, caller.userId);
     const body = await readJson(c);
-    const variant = await createVariant(prisma, body);
+    const scope = await resolveCatalogScope(prisma, caller.userId, body.outletId);
+    const variant = await createVariant(prisma, body, { outletId: scope.outletId });
     return c.json({ success: true, data: { variant } }, 201);
   });
 
   // Update variant price / status
   routes.patch("/variants/:id", authenticate, async (c) => {
     const auth = c.get("auth");
-    await requireAdminPusat(prisma, auth.userId);
     const variantId = c.req.param("id");
     const body = await readJson(c);
-    const variant = await updateVariant(prisma, variantId, body);
+    const scope = await resolveCatalogScope(prisma, auth.userId, body.outletId);
+    const variant = await updateVariant(prisma, variantId, body, {
+      outletId: scope.outletId,
+    });
     return c.json({ success: true, data: { variant } });
   });
 

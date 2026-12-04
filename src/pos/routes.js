@@ -852,6 +852,8 @@ export function createPosRoutes({
     const productWhere = {
       isActive: true,
       variants: { some: { isActive: true } },
+      // Produk global (outletId null) + produk khusus outlet ini.
+      OR: [{ outletId: null }, { outletId }],
     };
 
     if (prisma.outletProductAvailability?.findMany) {
