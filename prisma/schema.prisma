@@ -342,6 +342,7 @@ model ProductVariant {
 
   product    Product     @relation(fields: [productId], references: [id])
   orderItems OrderItem[]
+  recipeItems RecipeItem[]
 
   @@unique([productId, name])
 }
@@ -529,6 +530,21 @@ model InventoryItem {
   outletRequestItems OutletStockRequestItem[]
   wasteRecords       WasteRecord[]
   lossReports        LossReport[]
+  recipeItems        RecipeItem[]
+}
+
+// Komposisi resep: bahan baku yang dipakai satu varian produk (dipakai backend/src/recipes).
+model RecipeItem {
+  id               String   @id @default(cuid())
+  productVariantId String
+  inventoryItemId  String
+  quantity         Decimal  @db.Decimal(12, 3)
+  createdAt        DateTime @default(now())
+
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+  inventoryItem  InventoryItem  @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  @@unique([productVariantId, inventoryItemId])
 }
 
 model OutletStock {

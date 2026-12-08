@@ -7,6 +7,7 @@ import { PosError } from "./pos/errors.js";
 import { createPosRoutes } from "./pos/routes.js";
 import { InventoryError } from "./inventory/errors.js";
 import { createInventoryRoutes } from "./inventory/routes.js";
+import { createInventoryItemRoutes } from "./inventory/adminItemRoutes.js";
 import { ExpenseError } from "./expenses/errors.js";
 import { createExpenseRoutes } from "./expenses/routes.js";
 import { ReportError } from "./reports/errors.js";
@@ -34,6 +35,8 @@ import { createShiftHandoverRoutes } from "./shift-handover/routes.js";
 import { createReceiptRoutes } from "./receipt/routes.js";
 import { NotificationError } from "./notifications/errors.js";
 import { createNotificationRoutes } from "./notifications/routes.js";
+import { RecipeError } from "./recipes/errors.js";
+import { createRecipeRoutes } from "./recipes/routes.js";
 
 export function createApp({
   prisma,
@@ -141,12 +144,30 @@ export function createApp({
       "/api/v1/auth",
       createAuthRoutes({ prisma, authConfig, ...authOptions }),
     );
+    // Resep hanya di-mount bila Prisma client sudah punya model RecipeItem (setelah migrate +
+    // generate). Sebelum itu endpoint-nya akan TypeError, jadi lebih baik tidak diekspos.
+    if (typeof prisma.recipeItem !== "undefined") {
+      app.route(
+        "/api/v1/recipes",
+        createRecipeRoutes({
+          prisma,
+          accessTokenSecret: authConfig.accessTokenSecret,
+        }),
+      );
+    }
     app.route(
       "/api/v1/outlets",
       createPosRoutes({
         prisma,
         accessTokenSecret: authConfig.accessTokenSecret,
         ...posOptions,
+      }),
+    );
+    app.route(
+      "/api/v1/inventory-items",
+      createInventoryItemRoutes({
+        prisma,
+        accessTokenSecret: authConfig.accessTokenSecret,
       }),
     );
     app.route(
@@ -319,7 +340,8 @@ export function createApp({
       error instanceof AuditError ||
       error instanceof OutletAvailabilityError ||
       error instanceof LossReportError ||
-      error instanceof NotificationError
+      error instanceof NotificationError ||
+      error instanceof RecipeError
     ) {
       return c.json(
         {

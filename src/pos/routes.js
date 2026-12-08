@@ -7,6 +7,7 @@ import { writeAuditLog } from "../audit/service.js";
 import { toJakartaDateString, toJakartaMonthString } from "../reports/service.js";
 import { withFinancialLock } from "../closings/service.js";
 import { PosError } from "./errors.js";
+import * as paymentState from "./paymentState.js";
 
 const ORDER_INCLUDE = {
   crew: { select: { id: true, name: true } },
@@ -21,70 +22,17 @@ const ORDER_INCLUDE = {
   cancelledBy: { select: { id: true, name: true } },
 };
 
-const PAYMENT_STATE_CONFLICT_MESSAGE =
-  "Status pembayaran transaksi ini tidak dapat diverifikasi. Muat ulang daftar; bila tetap sama, hubungi Manager untuk memeriksa transaksi ini.";
+const PAYMENT_STATE_CONFLICT_MESSAGE = paymentState.PAYMENT_STATE_CONFLICT_MESSAGE;
+const resolveQrisVerification = paymentState.resolveQrisVerification;
 
-// Menilai apakah pembayaran QRIS sebuah order boleh diverifikasi. Seluruh keputusan dibuat dari
-// data yang dibaca dan dilempar SEBELUM ada penulisan apa pun.
-// Mengembalikan baris QRIS pending yang harus diubah (kosong hanya untuk order QRIS lama
-// tanpa baris OrderPayment, yang diverifikasi lewat fallback legacy pada Order saja).
-function resolveQrisVerification(order) {
-  const payments = order.payments || [];
-  const alreadyVerified = () =>
-    new PosError(
-      "PAYMENT_ALREADY_VERIFIED",
-      400,
-      "Pembayaran QRIS untuk transaksi ini sudah terverifikasi.",
-    );
-  const conflict = () => new PosError("PAYMENT_STATE_CONFLICT", 409, PAYMENT_STATE_CONFLICT_MESSAGE);
-  const notQris = () =>
-    new PosError("INVALID_PAYMENT_METHOD", 400, "Transaksi ini tidak menggunakan metode QRIS.");
-
-  // Fallback legacy: order QRIS lama tanpa baris pembayaran.
-  if (payments.length === 0) {
-    if (order.paymentMethod !== "QRIS") {
-      throw order.paymentMethod === "SPLIT" ? conflict() : notQris();
-    }
-    if (order.paymentStatus === "LUNAS") throw alreadyVerified();
-    if (order.paymentStatus !== "PENDING_RECONCILIATION") throw conflict();
-    return [];
-  }
-
-  // Kompatibilitas metode: createOrder hanya membuat baris CASH/QRIS dan menurunkan metode order
-  // dari himpunan metode baris (semua CASH -> CASH, semua QRIS -> QRIS, campuran -> SPLIT).
-  // Order yang metodenya tidak sama dengan turunan itu tidak konsisten dan tidak boleh diverifikasi.
-  const lineMethods = new Set(payments.map((p) => p.paymentMethod));
-  if ([...lineMethods].some((method) => method !== "CASH" && method !== "QRIS")) {
-    throw conflict();
-  }
-  const derivedMethod = lineMethods.size > 1 ? "SPLIT" : [...lineMethods][0];
-  if (derivedMethod !== order.paymentMethod) throw conflict();
-
-  // Order sudah punya baris pembayaran: wajib ada baris QRIS, dan seluruh baris harus konsisten.
-  const qrisLines = payments.filter((p) => p.paymentMethod === "QRIS");
-  if (qrisLines.length === 0) {
-    // Setelah cek kompatibilitas, hanya order CASH murni yang sampai di sini.
-    throw notQris();
-  }
-
-  const consistent = payments.every(
-    (p) =>
-      p.paymentStatus === "LUNAS" ||
-      (p.paymentMethod === "QRIS" && p.paymentStatus === "PENDING_RECONCILIATION"),
-  );
-  if (!consistent) throw conflict();
-
-  const pending = qrisLines.filter((p) => p.paymentStatus === "PENDING_RECONCILIATION");
-  if (pending.length === 0) {
-    // Semua baris sudah LUNAS: terverifikasi bila order juga LUNAS, selain itu tidak konsisten.
-    if (order.paymentStatus === "LUNAS") throw alreadyVerified();
-    throw conflict();
-  }
-  if (order.paymentStatus !== "PENDING_RECONCILIATION") throw conflict();
-  return pending;
+// Menilai apakah sebuah order boleh ditandai "belum diterima". Semua keputusan dibuat dari data
+// yang dibaca sebelum penulisan; mengembalikan baris QRIS pending yang ikut ditandai.
+function resolvePaymentNotReceived(order) {
+  return paymentState.resolvePaymentNotReceived(order);
 }
 
 // Memblokir perubahan pada transaksi yang periode hariannya sudah CLOSED.
+
 // Aturan identik dengan pembatalan: kunci DAILY + tanggal Jakarta dari createdAt,
 // diblokir hanya bila status CLOSED (REOPENED dianggap terbuka).
 async function assertDailyPeriodOpen(client, { outletId, createdAt, actionLabel }) {
@@ -108,6 +56,10 @@ async function assertDailyPeriodOpen(client, { outletId, createdAt, actionLabel 
     );
   }
 }
+const paymentNotReceivedSchema = z
+  .object({ notes: z.string().trim().max(500).optional() })
+  .strict();
+
 const decimalString = z
   .string()
   .max(13)
@@ -1008,17 +960,8 @@ export function createPosRoutes({
       );
     }
 
-    const pendingPayments = payments.filter(
-      (p) => p.paymentMethod === "QRIS" && p.paymentStatus === "PENDING_RECONCILIATION",
-    );
-
-    if (pendingPayments.length === 0 && order.paymentStatus === "LUNAS") {
-      throw new PosError(
-        "PAYMENT_ALREADY_VERIFIED",
-        400,
-        "Pembayaran QRIS untuk transaksi ini sudah terverifikasi.",
-      );
-    }
+    // Validasi awal (sebelum lock): status order & baris pembayaran harus bisa diverifikasi.
+    resolveQrisVerification(order);
 
     // Acquire financial lock within the transaction (lock covers all financial ops per outlet)
     const result = await prisma.$transaction(async (tx) => {
@@ -1055,17 +998,7 @@ export function createPosRoutes({
           );
         }
 
-        const updatedPendingPayments = updatedPayments.filter(
-          (p) => p.paymentMethod === "QRIS" && p.paymentStatus === "PENDING_RECONCILIATION",
-        );
-
-        if (updatedPendingPayments.length === 0 && updatedOrder.paymentStatus === "LUNAS") {
-          throw new PosError(
-            "PAYMENT_ALREADY_VERIFIED",
-            400,
-            "Pembayaran QRIS untuk transaksi ini sudah terverifikasi.",
-          );
-        }
+        const updatedPendingPayments = resolveQrisVerification(updatedOrder);
 
         // Check if period is closed (financial lock ensures serialization)
         const verifyTime = now();
@@ -1157,6 +1090,123 @@ export function createPosRoutes({
         verifiedBy: { id: auth.userId },
       },
     });
+  });
+
+  // POST /:outletId/orders/:orderId/payment-unconfirmed — Crew menandai pembayaran belum diterima /
+  // nominal tidak sesuai. Status order turun ke BELUM_LUNAS dan baris QRIS pending ikut ditandai.
+  routes.post("/:outletId/orders/:orderId/payment-unconfirmed", authenticate, async (c) => {
+    const outletId = c.req.param("outletId");
+    const orderId = c.req.param("orderId");
+    assertOutletId(outletId);
+    if (!orderId || orderId.length > 64) {
+      throw new PosError("VALIDATION_ERROR", 400, "ID transaksi tidak valid.");
+    }
+    const auth = c.get("auth");
+    await requireCrewOrManagerMembership(prisma, auth.userId, outletId);
+
+    let rawBody = {};
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      rawBody = {};
+    }
+    let body;
+    try {
+      body = paymentNotReceivedSchema.parse(rawBody);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        throw new PosError("VALIDATION_ERROR", 400, error.issues[0].message);
+      }
+      throw error;
+    }
+
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE });
+    if (!order || order.outletId !== outletId) {
+      throw new PosError("ORDER_NOT_FOUND", 404, "Transaksi tidak ditemukan.");
+    }
+    resolvePaymentNotReceived(order);
+
+    const result = await prisma.$transaction(async (tx) => {
+      return withFinancialLock(tx, outletId, async () => {
+        const current = await tx.order.findUnique({
+          where: { id: orderId },
+          include: ORDER_INCLUDE,
+        });
+        if (!current || current.outletId !== outletId) {
+          throw new PosError("ORDER_NOT_FOUND", 404, "Transaksi tidak ditemukan.");
+        }
+        const pendingLines = resolvePaymentNotReceived(current);
+
+        const markedAt = now();
+        const dailyClosing = await tx.closingRecord.findUnique({
+          where: {
+            outletId_closingType_periodKey: {
+              outletId,
+              closingType: "DAILY",
+              periodKey: toJakartaDateString(current.createdAt),
+            },
+          },
+        });
+        if (dailyClosing && dailyClosing.status === "CLOSED") {
+          throw new PosError(
+            "PERIOD_CLOSED",
+            400,
+            "Periode harian transaksi ini sudah ditutup closing. Reopen closing terlebih dahulu untuk mengubah status pembayaran.",
+          );
+        }
+        const monthlyClosing = await tx.closingRecord.findUnique({
+          where: {
+            outletId_closingType_periodKey: {
+              outletId,
+              closingType: "MONTHLY",
+              periodKey: toJakartaMonthString(current.createdAt),
+            },
+          },
+        });
+        if (monthlyClosing && monthlyClosing.status === "CLOSED") {
+          throw new PosError(
+            "PERIOD_CLOSED",
+            400,
+            "Periode bulanan transaksi ini sudah ditutup closing. Reopen closing terlebih dahulu untuk mengubah status pembayaran.",
+          );
+        }
+
+        for (const line of pendingLines) {
+          await tx.orderPayment.update({
+            where: { id: line.id },
+            data: {
+              paymentStatus: "BELUM_LUNAS",
+              notes: body.notes ? (line.notes ? `${line.notes}; ${body.notes}` : body.notes) : line.notes,
+            },
+          });
+        }
+
+        const updated = await tx.order.update({
+          where: { id: orderId },
+          data: { paymentStatus: "BELUM_LUNAS" },
+          include: ORDER_INCLUDE,
+        });
+
+        await writeAuditLog(tx, {
+          actorUserId: auth.userId,
+          sessionId: auth.sessionId,
+          outletId,
+          action: "PAYMENT_MARKED_NOT_RECEIVED",
+          resourceType: "Order",
+          resourceId: orderId,
+          metadata: {
+            paymentStatus: "BELUM_LUNAS",
+            markedAt: markedAt.toISOString(),
+            notesProvided: Boolean(body.notes),
+            qrisLinesUpdated: pendingLines.length,
+          },
+        });
+
+        return updated;
+      });
+    });
+
+    return c.json({ success: true, data: { order: orderDto(result) } });
   });
 
   routes.get("/:outletId/orders", authenticate, async (c) => {
