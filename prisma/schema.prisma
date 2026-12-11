@@ -99,6 +99,11 @@ enum StockRequestStatus {
   CANCELLED
 }
 
+enum ExpenseFundingSource {
+  DARI_LACI_KASIR
+  TRANSFER_BANK_OWNER
+}
+
 enum ExpenseStatus {
   ACTIVE
   CANCELLED
@@ -219,13 +224,14 @@ model AuditLog {
 }
 
 model AuthSession {
-  id         String    @id @default(cuid())
-  userId     String
-  deviceName String?
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  lastSeenAt DateTime  @default(now())
-  createdAt  DateTime  @default(now())
+  id             String    @id @default(cuid())
+  userId         String
+  deviceName     String?
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  lastSeenAt     DateTime  @default(now())
+  backgroundedAt DateTime?
+  createdAt      DateTime  @default(now())
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
@@ -390,6 +396,7 @@ model Order {
   shopeeFoodOrders ShopeeFoodOrder[] @relation(name: "ShopeeFoodOrder")
 
   @@unique([outletId, crewId, clientTransactionId], map: "Order_outletId_crewId_clientTransactionId_key")
+  @@unique([outletId, orderNumber])
   @@index([outletId, status, createdAt])
 }
 
@@ -409,15 +416,16 @@ model OrderStatusHistory {
 }
 
 model OrderPayment {
-  id            String        @id @default(cuid())
-  orderId       String
-  paymentMethod PaymentMethod
-  amount        Decimal       @db.Decimal(12, 2)
-  paymentStatus PaymentStatus @default(LUNAS)
-  notes         String?
-  verifiedAt    DateTime?
-  verifiedById  String?
-  createdAt     DateTime      @default(now())
+  id              String        @id @default(cuid())
+  orderId         String
+  paymentMethod   PaymentMethod
+  amount          Decimal       @db.Decimal(12, 2)
+  paymentStatus   PaymentStatus @default(LUNAS)
+  notes           String?
+  verifiedAt      DateTime?
+  verifiedById    String?
+  referenceNumber String?
+  createdAt       DateTime      @default(now())
 
   order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   verifiedBy User? @relation("OrderPaymentVerifiedBy", fields: [verifiedById], references: [id])
@@ -478,6 +486,7 @@ model Expense {
   description         String?
   amount              Decimal       @db.Decimal(12, 2)
   expenseDate         DateTime
+  fundingSource       ExpenseFundingSource @default(DARI_LACI_KASIR)
   status              ExpenseStatus @default(ACTIVE)
   cancelledAt         DateTime?
   createdAt           DateTime      @default(now())

@@ -534,6 +534,53 @@ test("cash reconciliation: preview with no cash opening shows expectedCash from 
   assert.equal(preview.expectedCash, "20000.00");
   assert.equal(preview.cashOpeningRecorded, false);
 });
+test("cash reconciliation: pengeluaran transfer bank Owner tidak memotong expectedCash", async () => {
+  const { app, state } = buildApp("MANAGER");
+  const token = createTestToken();
+
+  state.orders.push({
+    id: "ord-1",
+    outletId: "outlet-a",
+    status: "COMPLETED",
+    paymentStatus: "LUNAS",
+    paymentMethod: "CASH",
+    total: "20000",
+    subtotal: "20000",
+    createdAt: NOW,
+    items: [],
+  });
+
+  // Keputusan Pra-UAT 07: hanya DARI_LACI_KASIR yang mengurangi kas laci.
+  state.expenses.push(
+    {
+      id: "exp-cash",
+      outletId: "outlet-a",
+      status: "ACTIVE",
+      amount: "5000",
+      expenseDate: NOW,
+      fundingSource: "DARI_LACI_KASIR",
+    },
+    {
+      id: "exp-transfer",
+      outletId: "outlet-a",
+      status: "ACTIVE",
+      amount: "20000",
+      expenseDate: NOW,
+      fundingSource: "TRANSFER_BANK_OWNER",
+    },
+  );
+
+  const res = await app.request(
+    `/api/v1/outlets/outlet-a/closings/preview?type=DAILY&periodKey=${PERIOD_KEY}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  const preview = (await res.json()).data.cashReconciliationPreview;
+  assert.equal(preview.cashSales, "20000.00");
+  assert.equal(preview.cashExpenses, "5000.00");
+  assert.equal(preview.expectedCash, "15000.00");
+});
+
 
 // ─── performClosing with actualCash ──────────────────────────────────────────
 

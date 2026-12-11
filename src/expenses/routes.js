@@ -71,6 +71,9 @@ const createExpenseSchema = z
     amount: moneyString,
     expenseDate: z.string().datetime({ offset: true }),
     description: z.string().trim().max(500).nullable().optional(),
+    fundingSource: z
+      .enum(["DARI_LACI_KASIR", "TRANSFER_BANK_OWNER"])
+      .optional(),
   })
   .strict()
   .superRefine((value, context) => {
@@ -194,6 +197,7 @@ function expenseSnapshot(expense) {
     amount: expense.amount.toString(),
     expenseDate: expense.expenseDate.toISOString(),
     description: expense.description,
+    fundingSource: expense.fundingSource ?? "DARI_LACI_KASIR",
     status: expense.status,
     cancelledAt: expense.cancelledAt?.toISOString() ?? null,
   };
@@ -219,6 +223,7 @@ function expenseDto(expense) {
     amount: expense.amount.toString(),
     expenseDate: expense.expenseDate.toISOString(),
     description: expense.description,
+    fundingSource: expense.fundingSource ?? "DARI_LACI_KASIR",
     status: expense.status,
     cancelledAt: expense.cancelledAt?.toISOString() ?? null,
     createdAt: expense.createdAt.toISOString(),
@@ -337,6 +342,7 @@ async function createExpense({ prisma, outletId, userId, payload, now }) {
             amount: new Prisma.Decimal(payload.amount),
             expenseDate: expenseDateObj,
             description: payload.description ?? null,
+            fundingSource: payload.fundingSource ?? "DARI_LACI_KASIR",
             createdAt: now(),
             updatedAt: now(),
           },
@@ -670,6 +676,7 @@ export function createExpenseRoutes({
         categoryId: payload.categoryId,
         amount: payload.amount,
         expenseDate: payload.expenseDate,
+        fundingSource: payload.fundingSource ?? "DARI_LACI_KASIR",
         replayed: result.replayed,
       },
     });

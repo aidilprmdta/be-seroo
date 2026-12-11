@@ -65,6 +65,7 @@ const decimalString = z
   .max(13)
   .regex(/^(0|[1-9]\d{0,9})(\.\d{1,2})?$/);
 
+
 const addOnSchema = z
   .object({
     addOnId: z.string().min(1).max(64),
@@ -83,6 +84,7 @@ const orderItemSchema = z
   .strict()
   .superRefine((item, context) => {
     const ids = item.addOns.map((addOn) => addOn.addOnId);
+
     if (new Set(ids).size !== ids.length) {
       context.addIssue({
         code: "custom",
@@ -115,13 +117,28 @@ const orderSchema = z
         message: "Pilih minimal satu metode pembayaran.",
       });
     }
+
+    if (data.paymentMethod === "SPLIT") {
+      const distinctMethods = new Set(
+        (data.payments ?? []).map((payment) => payment.paymentMethod),
+      );
+
+      if (distinctMethods.size < 2) {
+        context.addIssue({
+          code: "custom",
+          path: ["payments"],
+          message:
+            "Pembayaran SPLIT wajib memiliki minimal dua metode pembayaran berbeda.",
+        });
+      }
+    }
   });
 
 // ShopeeFood orders: order POS biasa + platformOrderId sebagai idempotency key
 // dan penanda sumber di tabel ShopeeFoodOrder.
 const shopeeOrderSchema = z
   .object({
-    // platformOrderId dipakai sebagai clientTransactionId, jadi bukan UUID.
+    // platformOrderId dipakai sebagai clientTransactionId, bukan UUID.
     clientTransactionId: z.string().min(1).max(128).optional(),
     recordedOffline: z.boolean().default(false),
     paymentMethod: z
@@ -312,6 +329,7 @@ function orderDto(order) {
           : payment.verifiedAt
         : null,
       verifiedById: payment.verifiedById ?? null,
+      referenceNumber: payment.referenceNumber ?? null,
       notes: payment.notes ?? null,
     })),
     statusHistory: (order.statusHistory || []).map((h) => ({
@@ -389,6 +407,133 @@ function assertOfflinePricesMatch(payload, variants, addOns) {
         );
       }
     }
+  }
+}
+
+// F-03: satu-satunya tempat memeriksa metode QRIS, dipakai sebelum dan di dalam
+// financial lock agar validasi tidak menyimpang antar blok.
+function assertQrisMethod(order) {
+  const payments = order.payments || [];
+  const hasQris =
+    order.paymentMethod === "QRIS" || payments.some((p) => p.paymentMethod === "QRIS");
+  if (!hasQris) {
+    throw new PosError(
+      "INVALID_PAYMENT_METHOD",
+      400,
+      "Transaksi ini tidak menggunakan metode QRIS.",
+    );
+  }
+}
+
+// Pemotongan stok otomatis dari resep varian (Keputusan Pra-UAT 05).
+// Dipanggil di dalam transaksi order: stok kurang membatalkan order juga,
+// sehingga tidak ada penjualan tanpa catatan bahan.
+
+async function deductRecipeStock({
+  tx,
+  outletId,
+  crewId,
+  items,
+  orderNumber,
+  createdAt,
+}) {
+  if (typeof tx.recipeItem?.findMany !== "function") {
+    throw new TypeError("RecipeItem Prisma delegate tidak tersedia.");
+  }
+
+  const variantIds = [...new Set(items.map((item) => item.productVariantId))];
+
+  const recipes = await tx.recipeItem.findMany({
+    where: { productVariantId: { in: variantIds } },
+  });
+
+  if (recipes.length === 0) return;
+
+  if (
+    typeof tx.outletStock?.updateMany !== "function" ||
+    typeof tx.outletStock?.findUnique !== "function" ||
+    typeof tx.stockMovement?.create !== "function"
+  ) {
+    throw new TypeError("Delegate Prisma untuk pemotongan stok tidak tersedia.");
+  }
+
+  const needed = new Map();
+
+  for (const item of items) {
+    for (const recipe of recipes) {
+      if (recipe.productVariantId !== item.productVariantId) continue;
+
+      const amount = new Prisma.Decimal(recipe.quantity.toString())
+        .mul(item.quantity);
+
+      const current =
+        needed.get(recipe.inventoryItemId) ?? new Prisma.Decimal(0);
+
+      needed.set(recipe.inventoryItemId, current.add(amount));
+    }
+  }
+
+  for (const [inventoryItemId, quantity] of needed) {
+    if (quantity.lte(0)) continue;
+
+    // Pengurangan atomik: database hanya mengurangi jika stok mencukupi.
+    const updated = await tx.outletStock.updateMany({
+      where: {
+        outletId,
+        inventoryItemId,
+        quantity: { gte: quantity },
+      },
+      data: {
+        quantity: { decrement: quantity },
+      },
+    });
+
+    if (updated.count !== 1) {
+      const stock = await tx.outletStock.findUnique({
+        where: {
+          outletId_inventoryItemId: { outletId, inventoryItemId },
+        },
+      });
+
+      const available = new Prisma.Decimal(
+        stock?.quantity?.toString() ?? "0",
+      );
+
+      throw new PosError(
+        "INSUFFICIENT_STOCK",
+        409,
+        `Stok bahan tidak cukup untuk pesanan ini (kurang ${quantity.sub(available).toString()}). Lakukan penyesuaian stok atau opname.`,
+      );
+    }
+
+    // Baca hasil setelah decrement dalam transaksi yang sama.
+    const stockAfter = await tx.outletStock.findUnique({
+      where: {
+        outletId_inventoryItemId: { outletId, inventoryItemId },
+      },
+    });
+
+    if (!stockAfter) {
+      throw new Error("Stok tidak ditemukan setelah pemotongan.");
+    }
+
+    const after = new Prisma.Decimal(stockAfter.quantity.toString());
+    const before = after.add(quantity);
+
+    await tx.stockMovement.create({
+      data: {
+        outletId,
+        inventoryItemId,
+        createdById: crewId,
+        type: "OUT",
+        quantity: quantity.neg(),
+        note: "Pemotongan stok otomatis dari resep transaksi POS",
+        referenceCode: orderNumber,
+        quantityBefore: before,
+        quantityAfter: after,
+        createdAt,
+      },
+    });
   }
 }
 
@@ -654,19 +799,32 @@ async function createOrder({
         ? "PENDING_RECONCILIATION"
         : "LUNAS";
 
-      // Kembalian tunai: uang diterima wajib >= total, selisihnya dikembalikan
-      // ke klien. Tidak disimpan karena sudah dapat diturunkan dari total.
+      // Kembalian tunai dihitung dari uang tunai yang benar-benar diterima
+      // (alokasi CASH pada order ini), bukan dari total order. Untuk order CASH
+      // murni alokasi tunai = total, sehingga perilakunya tetap sama. Order
+      // tanpa komponen tunai (QRIS/ShopeeFood) tidak menerima cashReceived.
+      const cashPortion = paymentRecords
+        .filter((payment) => payment.paymentMethod === "CASH")
+        .reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
+
       let change = null;
-      if (payload.cashReceived) {
+      if (payload.cashReceived !== undefined && payload.cashReceived !== null) {
+        if (cashPortion.lte(0)) {
+          throw new PosError(
+            "VALIDATION_ERROR",
+            400,
+            "cashReceived hanya berlaku untuk pembayaran dengan komponen tunai.",
+          );
+        }
         const received = new Prisma.Decimal(payload.cashReceived);
-        if (received.lt(total)) {
+        if (received.lt(cashPortion)) {
           throw new PosError(
             "PAYMENT_AMOUNT_MISMATCH",
             400,
-            `Uang diterima (Rp ${received}) kurang dari total transaksi (Rp ${total}).`,
+            `Uang diterima (Rp ${received}) kurang dari alokasi tunai (Rp ${cashPortion}).`,
           );
         }
-        change = received.sub(total);
+        change = received.sub(cashPortion);
       }
 
       const order = await tx.order.create({
@@ -745,8 +903,15 @@ async function createOrder({
         }
       }
 
-            // Tidak ada pengurangan stok otomatis karena MVP
-      // tidak menggunakan sistem resep.
+      await deductRecipeStock({
+        tx,
+        outletId,
+        crewId,
+        items: payload.items,
+        orderNumber: order.orderNumber,
+        createdAt,
+      });
+
       return { order, change };
       }); // closes withFinancialLock
     });
@@ -938,6 +1103,18 @@ export function createPosRoutes({
       body = {};
     }
 
+    // Keputusan Pra-UAT 03: verifikasi QRIS wajib menyertakan nomor referensi
+    // (RRN) agar kasir tidak menandai lunas tanpa bukti mutasi.
+    const referenceNumber =
+      typeof body.referenceNumber === "string" ? body.referenceNumber.trim() : "";
+    if (!/^\d{6,24}$/.test(referenceNumber)) {
+      throw new PosError(
+        "VALIDATION_ERROR",
+        400,
+        "Nomor referensi (RRN) wajib diisi, 6-24 digit dari struk atau mutasi QRIS.",
+      );
+    }
+
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: ORDER_INCLUDE,
@@ -947,18 +1124,7 @@ export function createPosRoutes({
       throw new PosError("ORDER_NOT_FOUND", 404, "Transaksi tidak ditemukan.");
     }
 
-    const payments = order.payments || [];
-    const hasQris =
-      order.paymentMethod === "QRIS" ||
-      payments.some((p) => p.paymentMethod === "QRIS");
-
-    if (!hasQris) {
-      throw new PosError(
-        "INVALID_PAYMENT_METHOD",
-        400,
-        "Transaksi ini tidak menggunakan metode QRIS.",
-      );
-    }
+    assertQrisMethod(order);
 
     // Validasi awal (sebelum lock): status order & baris pembayaran harus bisa diverifikasi.
     resolveQrisVerification(order);
@@ -985,18 +1151,7 @@ export function createPosRoutes({
           );
         }
 
-        const updatedPayments = updatedOrder.payments || [];
-        const hasQrisAgain =
-          updatedOrder.paymentMethod === "QRIS" ||
-          updatedPayments.some((p) => p.paymentMethod === "QRIS");
-
-        if (!hasQrisAgain) {
-          throw new PosError(
-            "INVALID_PAYMENT_METHOD",
-            400,
-            "Transaksi ini tidak menggunakan metode QRIS.",
-          );
-        }
+        assertQrisMethod(updatedOrder);
 
         const updatedPendingPayments = resolveQrisVerification(updatedOrder);
 
@@ -1038,7 +1193,7 @@ export function createPosRoutes({
           );
         }
 
-        const paymentStatus = resolveQrisVerification(updatedOrder);
+        const paymentStatus = updatedPendingPayments;
 
         if (paymentStatus.length > 0) {
           for (const p of paymentStatus) {
@@ -1048,6 +1203,7 @@ export function createPosRoutes({
                 paymentStatus: "LUNAS",
                 verifiedAt: verifyTime,
                 verifiedById: auth.userId,
+                referenceNumber,
                 notes: body.notes ? (p.notes ? `${p.notes}; ${body.notes}` : body.notes) : p.notes,
               },
             });
@@ -1704,10 +1860,14 @@ export function createPosRoutes({
             );
           }
 
-          // Pembayaran QRIS yang belum diverifikasi ikut disesuaikan nominalnya.
+          // Pembayaran yang belum lunas ikut disesuaikan nominalnya agar
+          // sum(payment) tetap sama dengan total order setelah item dibatalkan.
+          // Status BELUM_LUNAS (payment-unconfirmed) juga harus disesuaikan,
+          // bukan hanya PENDING_RECONCILIATION.
           if (order.payments.length === 1) {
             const [payment] = order.payments;
-            if (payment.paymentStatus === "PENDING_RECONCILIATION") {
+            const adjustableStatuses = ["PENDING_RECONCILIATION", "BELUM_LUNAS"];
+            if (adjustableStatuses.includes(payment.paymentStatus)) {
               await tx.orderPayment.update({
                 where: { id: payment.id },
                 data: { amount: newSubtotal },

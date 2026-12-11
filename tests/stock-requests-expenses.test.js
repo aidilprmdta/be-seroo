@@ -21,6 +21,7 @@ function createDatabase(role) {
     requestItems: [],
     expenses: [],
     audits: [],
+    auditLogs: [],
     stocks: [{ outletId: "outlet-a", inventoryItemId: "item-1", quantity: "100" }],
     movements: [],
     failAudit: false,
@@ -98,6 +99,10 @@ function createDatabase(role) {
   }
 
   const prisma = {
+    // Mock transaction-level advisory lock PostgreSQL.
+    async $queryRaw() {
+      return [{ lock: "acquired" }];
+    },
     authSession: {
       async findUnique({ where }) {
         return where.id === "session-1"
@@ -261,6 +266,13 @@ function createDatabase(role) {
         const audit = { ...data, id: `audit-${state.audits.length + 1}` };
         state.audits.push(audit);
         return audit;
+      },
+    },
+    auditLog: {
+      async create({ data }) {
+        const log = { ...data, id: `audit-log-${state.auditLogs.length + 1}` };
+        state.auditLogs.push(log);
+        return log;
       },
     },
     async $transaction(callback) {
@@ -587,6 +599,50 @@ test("expense writes are Manager-only and corrections/cancellations are audited"
     "outlet-b/expenses",
   );
   assert.equal(wrongOutlet.status, 403);
+});
+
+test("fundingSource tersimpan, dikembalikan DTO, dan tercatat di audit", async () => {
+  const manager = createFixture("MANAGER");
+  const created = await request(
+    manager.app,
+    manager.accessToken,
+    "outlet-a/expenses",
+    "POST",
+    expensePayload({ fundingSource: "TRANSFER_BANK_OWNER" }),
+  );
+  const body = await created.json();
+
+  assert.equal(created.status, 201);
+  assert.equal(body.data.expense.fundingSource, "TRANSFER_BANK_OWNER");
+  assert.equal(manager.state.expenses[0].fundingSource, "TRANSFER_BANK_OWNER");
+
+  const auditLog = manager.state.auditLogs.find(
+    (entry) => entry.action === "EXPENSE_CREATED",
+  );
+  assert.ok(auditLog, "EXPENSE_CREATED audit harus tercipta");
+  assert.equal(auditLog.metadata.fundingSource, "TRANSFER_BANK_OWNER");
+
+  // Koreksi tidak mengubah fundingSource; snapshot tetap mencatatnya.
+  const corrected = await request(
+    manager.app,
+    manager.accessToken,
+    `outlet-a/expenses/${EXPENSE_ID}`,
+    "PATCH",
+    {
+      clientTransactionId: CORRECTION_ID,
+      amount: "30000",
+      reason: "Nominal pada bukti transaksi berbeda.",
+    },
+  );
+  assert.equal(corrected.status, 200);
+  const correctedBody = await corrected.json();
+  assert.equal(correctedBody.data.expense.fundingSource, "TRANSFER_BANK_OWNER");
+  const correction = manager.state.audits.find(
+    (entry) => entry.action === "CORRECTED",
+  );
+  assert.equal(correction.beforeSnapshot.fundingSource, "TRANSFER_BANK_OWNER");
+  assert.equal(correction.afterSnapshot.fundingSource, "TRANSFER_BANK_OWNER");
+  assert.equal(manager.state.expenses[0].fundingSource, "TRANSFER_BANK_OWNER");
 });
 
 test("Owner can read expenses and audit history but cannot mutate expenses", async () => {

@@ -62,10 +62,22 @@ export async function withAdvisoryLock(tx, lockKey, callback) {
  *  No dependence on closingType or periodKey.
  */
 export async function withFinancialLock(tx, outletId, callback) {
-  if (typeof tx?.$queryRaw === "function") {
-    // Transaction-level advisory lock: auto-released on commit/rollback
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(${financialLockKey(outletId)})::text`;
+  if (!tx || typeof tx.$queryRaw !== "function") {
+    throw new TypeError(
+      "Financial lock requires a transaction client with $queryRaw support.",
+    );
   }
+
+  if (typeof callback !== "function") {
+    throw new TypeError("Financial lock requires a callback function.");
+  }
+
+  // Lock wajib diperoleh sebelum operasi keuangan dijalankan.
+  // PostgreSQL otomatis melepas lock saat transaksi commit/rollback.
+  await tx.$queryRaw`
+    SELECT pg_advisory_xact_lock(${financialLockKey(outletId)})::text
+  `;
+
   return await callback();
 }
 
@@ -256,7 +268,9 @@ export async function getClosingPreview({
       ? new Prisma.Decimal(cashOpening.openingCash.toString())
       : new Prisma.Decimal("0.00");
     const decSales = new Prisma.Decimal(report.paymentSummary?.cash?.total || "0.00");
-    const decExpenses = new Prisma.Decimal(report.expenseSummary?.total || "0.00");
+    const decExpenses = new Prisma.Decimal(
+      report.expenseSummary?.cashTotal ?? report.expenseSummary?.total ?? "0.00",
+    );
     const decExpected = decOpening.add(decSales).sub(decExpenses);
 
     cashReconciliationPreview = {
@@ -427,7 +441,7 @@ export async function performClosing({
           report.paymentSummary?.cash?.total || "0.00",
         );
         const decExpenses = new Prisma.Decimal(
-          report.expenseSummary?.total || "0.00",
+          report.expenseSummary?.cashTotal ?? report.expenseSummary?.total ?? "0.00",
         );
         const decExpected = decOpening.add(decSales).sub(decExpenses);
         const decDiff = decActual.sub(decExpected);

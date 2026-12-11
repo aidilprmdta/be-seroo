@@ -225,11 +225,17 @@ function aggregateReportData(orders, expenses) {
     .sort((a, b) => b.quantity - a.quantity || Number(b.total) - Number(a.total));
 
   let totalExpense = new Prisma.Decimal("0.00");
+  // Hanya pengeluaran dari laci kasir yang mengurangi expected cash closing
+  // (Keputusan Pra-UAT 07). Transfer bank Owner tetap dicatat sebagai biaya.
+  let totalCashExpense = new Prisma.Decimal("0.00");
   const categoryMap = new Map();
 
   for (const exp of expenses) {
     const amount = new Prisma.Decimal(exp.amount.toString());
     totalExpense = totalExpense.add(amount);
+    if (exp.fundingSource !== "TRANSFER_BANK_OWNER") {
+      totalCashExpense = totalCashExpense.add(amount);
+    }
 
     const categoryId = exp.categoryId;
     const categoryName = exp.category?.name || "Lain-lain";
@@ -294,6 +300,7 @@ function aggregateReportData(orders, expenses) {
     productSales,
     expenseSummary: {
       total: totalExpense.toFixed(2),
+      cashTotal: totalCashExpense.toFixed(2),
       count: expenses.length,
       categories,
     },

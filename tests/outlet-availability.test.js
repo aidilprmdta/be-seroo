@@ -106,6 +106,10 @@ function createAvailabilityDatabase() {
   };
 
   const prisma = {
+    // Mock transaction-level advisory lock PostgreSQL.
+    async $queryRaw() {
+      return [{ lock: "acquired" }];
+    },
     authSession: {
       async findUnique({ where }) {
         const userId = where.id.replace("session-", "");

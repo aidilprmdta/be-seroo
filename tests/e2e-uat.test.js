@@ -151,6 +151,11 @@ function createE2eDatabase() {
         return state.inventoryItems.filter((i) => (where?.isActive !== undefined ? i.isActive === where.isActive : true));
       },
     },
+    recipeItem: {
+      async findMany() {
+        return [];
+      },
+    },
     outletStock: {
       async findMany({ where }) {
         return state.stocks

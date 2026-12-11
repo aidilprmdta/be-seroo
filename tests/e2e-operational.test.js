@@ -63,6 +63,15 @@ function createOperationalDatabase() {
   };
 
   const prisma = {
+    // Mock transaction-level advisory lock PostgreSQL.
+    async $queryRaw() {
+      return [{ lock: "acquired" }];
+    },
+    recipeItem: {
+      async findMany() {
+        return [];
+      },
+    },
     // Transaction wrapper
     async $transaction(fn) {
       if (typeof fn === "function") {

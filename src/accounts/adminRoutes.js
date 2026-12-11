@@ -62,6 +62,12 @@ const updateAccountSchema = z
       data.memberships !== undefined,
   );
 const passwordResetRoles = ["OWNER_MITRA", "MANAGER", "CREW"];
+// Figma 80:163: reset password wajib menyertakan alasan, tercatat di audit log.
+const passwordResetSchema = z
+  .object({
+    reason: z.string().trim().min(4, "Alasan minimal 4 karakter").max(500),
+  })
+  .strict();
 const accountListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
@@ -194,15 +200,32 @@ export function createAdminAccountRoutes({
       c.req.query(),
       "Filter outlet tidak valid.",
     );
-    const outlets = await prisma.outlet.findMany({
-      where: includeInactive === "true" ? {} : { isActive: true },
-      select: { id: true, name: true, code: true, isActive: true },
-      orderBy: { name: "asc" },
-    });
+    const [outlets, memberships] = await Promise.all([
+      prisma.outlet.findMany({
+        where: includeInactive === "true" ? {} : { isActive: true },
+        select: { id: true, name: true, code: true, isActive: true },
+        orderBy: { name: "asc" },
+      }),
+      // Figma 134:1292: KPI Membership per outlet. Dihitung di klien query supaya
+      // tidak menambah query agregat pada mock prisma di test.
+      prisma.outletMembership.findMany({ select: { outletId: true } }),
+    ]);
+    const membershipByOutlet = new Map();
+    for (const membership of memberships) {
+      membershipByOutlet.set(
+        membership.outletId,
+        (membershipByOutlet.get(membership.outletId) ?? 0) + 1,
+      );
+    }
 
     return c.json({
       success: true,
-      data: { outlets },
+      data: {
+        outlets: outlets.map((outlet) => ({
+          ...outlet,
+          membershipCount: membershipByOutlet.get(outlet.id) ?? 0,
+        })),
+      },
     });
   });
 
@@ -513,6 +536,11 @@ export function createAdminAccountRoutes({
     if (!userId || userId.length > 64) {
       throw new AdminAccountError("VALIDATION_ERROR", 400, "ID akun tidak valid.");
     }
+    const { reason } = parseOrThrow(
+      passwordResetSchema,
+      await readJson(c),
+      "Alasan reset password wajib diisi (4-500 karakter).",
+    );
     if (userId === auth.userId) {
       throw new AdminAccountError(
         "SELF_PASSWORD_RESET_NOT_ALLOWED",
@@ -583,7 +611,7 @@ export function createAdminAccountRoutes({
       action: "PASSWORD_RESET",
       resourceType: "User",
       resourceId: userId,
-      metadata: { mustChangePassword: true },
+      metadata: { mustChangePassword: true, reason },
     });
 
     return c.json({

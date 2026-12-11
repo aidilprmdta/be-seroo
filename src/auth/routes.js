@@ -231,6 +231,28 @@ export function createAuthRoutes({
     });
   });
 
+  // OD-20/21: perangkat melaporkan app ditinggalkan/kembali aktif. Server
+  // menyimpan waktunya dan middleware yang mencabut sesi bila melebihi 15 menit.
+  routes.post("/session-status", authenticate, async (c) => {
+    const auth = c.get("auth");
+    let body = {};
+    try {
+      body = await c.req.json();
+    } catch {
+      body = {};
+    }
+    if (body.state !== "BACKGROUND" && body.state !== "FOREGROUND") {
+      throw new AuthError("VALIDATION_ERROR", 400, "state wajib BACKGROUND atau FOREGROUND.");
+    }
+
+    await prisma.authSession.updateMany({
+      where: { id: auth.sessionId, revokedAt: null },
+      data: { backgroundedAt: body.state === "BACKGROUND" ? new Date() : null },
+    });
+
+    return c.json({ success: true, data: { state: body.state } });
+  });
+
   routes.post("/change-password", authenticate, async (c) => {
     const auth = c.get("auth");
     const body = parseBody(

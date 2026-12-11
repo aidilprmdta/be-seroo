@@ -8,4 +8,7 @@ node_modules
 
 /src/generated/prisma
 
-/docs/
+# Dokumentasi backend bersifat lokal, KECUALI kontrak API yang wajib terlacak
+# agar definisi endpoint resmi ikut berubah bersama kode.
+/docs/*
+!/docs/API-CONTRACT.md

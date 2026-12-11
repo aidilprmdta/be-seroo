@@ -298,7 +298,11 @@ test("Admin Pusat resets Crew, revokes old sessions, and requires a password cha
   );
   const reset = await app.request(
     "/api/v1/admin/accounts/crew/reset-password",
-    { method: "POST", headers: adminHeaders() },
+    {
+      method: "POST",
+      headers: { ...adminHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: "Crew lupa password sebelum shift pagi." }),
+    },
   );
   const resetBody = await reset.json();
   const temporaryPassword = resetBody.data.temporaryPassword;
@@ -467,7 +471,11 @@ test("Admin Pusat can reset Manager and Owner Mitra without changing their role 
     );
     const response = await app.request(
       `/api/v1/admin/accounts/${userId}/reset-password`,
-      { method: "POST", headers: adminHeaders() },
+      {
+        method: "POST",
+        headers: { ...adminHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: `Audit reset untuk ${userId} oleh pusat.` }),
+      },
     );
     const body = await response.json();
 
@@ -511,7 +519,11 @@ test("resetting an inactive account does not reactivate it or allow login", asyn
   const { app, state } = createFixture();
   const response = await app.request(
     "/api/v1/admin/accounts/disabled/reset-password",
-    { method: "POST", headers: adminHeaders() },
+    {
+      method: "POST",
+      headers: { ...adminHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: "Karyawan resign, akun tetap nonaktif." }),
+    },
   );
   const body = await response.json();
 

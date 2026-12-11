@@ -151,6 +151,11 @@ function createPosDatabase(role = "CREW") {
           }));
       },
     },
+    recipeItem: {
+      async findMany() {
+        return [];
+      },
+    },
     order: {
       async findUnique({ where }) {
         if (where.id) {
@@ -690,6 +695,107 @@ test("cashReceived below total is rejected without creating an order", async () 
   assert.equal(state.orders.length, 0);
 });
 
+test("split payment: change dihitung dari alokasi tunai, bukan total order", async () => {
+  const { app, accessToken } = createFixture();
+  const response = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "SPLIT",
+    payments: [
+      { paymentMethod: "CASH", amount: "10000.00" },
+      { paymentMethod: "QRIS", amount: "20000.00" },
+    ],
+    cashReceived: "10000.00",
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(body.data.order.total, "30000");
+  assert.equal(body.data.change, "0");
+});
+
+test("split payment: cashReceived melebihi alokasi tunai menghasilkan kembalian tunai", async () => {
+  const { app, accessToken } = createFixture();
+  const response = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "SPLIT",
+    payments: [
+      { paymentMethod: "CASH", amount: "10000.00" },
+      { paymentMethod: "QRIS", amount: "20000.00" },
+    ],
+    cashReceived: "30000.00",
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(body.data.change, "20000");
+});
+
+test("split payment: cashReceived jauh di atas alokasi tetap dihitung dari alokasi", async () => {
+  const { app, accessToken } = createFixture();
+  const response = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "SPLIT",
+    payments: [
+      { paymentMethod: "CASH", amount: "10000.00" },
+      { paymentMethod: "QRIS", amount: "20000.00" },
+    ],
+    cashReceived: "50000.00",
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(body.data.change, "40000");
+});
+
+test("split payment: cashReceived di bawah alokasi tunai ditolak tanpa order", async () => {
+  const { app, accessToken, state } = createFixture();
+  const response = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "SPLIT",
+    payments: [
+      { paymentMethod: "CASH", amount: "10000.00" },
+      { paymentMethod: "QRIS", amount: "20000.00" },
+    ],
+    cashReceived: "5000.00",
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(body.error.code, "PAYMENT_AMOUNT_MISMATCH");
+  assert.equal(state.orders.length, 0);
+});
+
+test("order tanpa komponen tunai menolak cashReceived", async () => {
+  const { app, accessToken, state } = createFixture();
+  const response = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "QRIS",
+    payments: [{ paymentMethod: "QRIS", amount: "30000.00" }],
+    cashReceived: "30000.00",
+  }));
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(body.error.code, "VALIDATION_ERROR");
+  assert.equal(state.orders.length, 0);
+});
+
+test("order payment menyimpan referenceNumber pada DTO", async () => {
+  const { app, accessToken } = createFixture();
+  const created = await postOrder(app, accessToken, "outlet-a", orderPayload({
+    paymentMethod: "QRIS",
+    payments: [{ paymentMethod: "QRIS", amount: "30000.00" }],
+  }));
+  const createdBody = await created.json();
+  const orderId = createdBody.data.order.id;
+
+  const verified = await postAction(
+    app,
+    accessToken,
+    `/api/v1/outlets/outlet-a/orders/${orderId}/verify-qris`,
+    { referenceNumber: "123456789012" },
+  );
+  const verifiedBody = await verified.json();
+
+  assert.equal(verified.status, 200);
+  assert.equal(verifiedBody.data.order.payments[0].referenceNumber, "123456789012");
+});
+
 test("shopeeFood order accepts SHOPEEFOOD_IN_APP payment method", async () => {
   const { app, accessToken, state } = createFixture();
   const response = await postOrder(app, accessToken, "outlet-a", {
@@ -1141,7 +1247,7 @@ test("P-02: verify-qris rejects a CANCELLED order even with a pending QRIS payme
     app,
     accessToken,
     `/api/v1/outlets/outlet-a/orders/${order.id}/verify-qris`,
-    {},
+    { referenceNumber: "123456789012" },
   );
   const body = await response.json();
 
@@ -1164,7 +1270,7 @@ test("P-02: verify-qris still succeeds for a non-cancelled QRIS order", async ()
     app,
     accessToken,
     `/api/v1/outlets/outlet-a/orders/${order.id}/verify-qris`,
-    {},
+    { referenceNumber: "123456789012" },
   );
   const body = await response.json();
 
@@ -1194,7 +1300,7 @@ test("regression: cross-outlet access is rejected on cancel and verify-qris", as
     app,
     accessToken,
     `/api/v1/outlets/outlet-a/orders/${foreign.id}/verify-qris`,
-    {},
+    { referenceNumber: "123456789012" },
   );
   assert.equal(outletMismatch.status, 404);
   assert.equal((await outletMismatch.json()).error.code, "ORDER_NOT_FOUND");
@@ -1560,3 +1666,21 @@ test("P-SF01 E2: P2002 without meta.target from another operation stays generic 
   assert.equal(database.state.shopeeFoodOrders.length, 0);
 });
 
+test("split payment requires at least two distinct payment methods", async () => {
+  const { app, accessToken, state } = createFixture();
+
+  const response = await postOrder(
+    app,
+    accessToken,
+    "outlet-a",
+    orderPayload({
+      paymentMethod: "SPLIT",
+    }),
+  );
+
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(body.error.code, "VALIDATION_ERROR");
+  assert.equal(state.orders.length, 0);
+});

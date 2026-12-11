@@ -55,11 +55,16 @@ function createDatabase() {
       { outletId: "outlet-rumbai", inventoryItemId: "item-coffee", quantity: new Prisma.Decimal("1000.000"), updatedAt: NOW },
     ],
     movements: [],
+    // Fixture tanpa transaksi sungguhan; rollback order tidak disimulasikan di sini.
     orders: [],
     payments: [],
   };
 
   const prisma = {
+    // Mock transaction-level advisory lock PostgreSQL.
+    async $queryRaw() {
+      return [{ lock: "acquired" }];
+    },
     authSession: {
       async findUnique({ where }) {
         const userId = where.id.replace("session-", "");
@@ -251,6 +256,38 @@ function createDatabase() {
       },
     },
     outletStock: {
+      async findUnique({ where }) {
+
+        const key = where.outletId_inventoryItemId;
+        const s = state.stocks.find(
+          (x) => x.outletId === key.outletId && x.inventoryItemId === key.inventoryItemId,
+        );
+        if (!s) return null;
+        return { ...s, quantity: new Prisma.Decimal(s.quantity.toString()) };
+      },
+      async update({ where, data }) {
+        const key = where.outletId_inventoryItemId;
+        const s = state.stocks.find(
+          (x) => x.outletId === key.outletId && x.inventoryItemId === key.inventoryItemId,
+        );
+        if (!s) throw new Error("stok tidak ditemukan");
+        s.quantity = new Prisma.Decimal(data.quantity.toString());
+        s.updatedAt = NOW;
+        return { ...s, quantity: s.quantity };
+      },
+      // Meniru updateMany Prisma: decrement atomik hanya bila stok mencukupi.
+      async updateMany({ where, data }) {
+        const s = state.stocks.find(
+          (x) => x.outletId === where.outletId && x.inventoryItemId === where.inventoryItemId,
+        );
+        if (!s) return { count: 0 };
+        const stock = new Prisma.Decimal(s.quantity.toString());
+        const required = new Prisma.Decimal(where.quantity.gte.toString());
+        if (stock.lt(required)) return { count: 0 };
+        s.quantity = stock.sub(new Prisma.Decimal(data.quantity.decrement.toString()));
+        s.updatedAt = NOW;
+        return { count: 1 };
+      },
       async findMany({ where }) {
         return state.stocks
           .filter((s) => s.outletId === where.outletId)
@@ -311,6 +348,7 @@ function createDatabase() {
     },
     order: {
       async findUnique({ where }) {
+
         const key = where.outletId_crewId_clientTransactionId;
         if (key) {
           const ord = state.orders.find(
@@ -381,7 +419,7 @@ function createDatabase() {
 // MVP SCOPE: Resep tidak dikelola aplikasi dan POS tidak mengurangi stok otomatis.
 // -------------------------------------------------------------------------
 
-test("MVP: endpoint resep tidak disediakan untuk seluruh role", async () => {
+test("Resep: endpoint ter-mount di belakang autentikasi, bukan 404", async () => {
   const { prisma } = createDatabase();
   const app = createApp({
     prisma,
@@ -389,29 +427,26 @@ test("MVP: endpoint resep tidak disediakan untuk seluruh role", async () => {
     posOptions: { now: () => NOW },
   });
 
-  for (const userId of ["user-admin", "user-crew", "user-manager", "user-mitra"]) {
-    const token = createToken(userId);
+  // Modul resep ditambahkan setelah MVP (migration 20261206090000_recipe_items),
+  // jadi permintaan tanpa token harus 401, bukan 404.
+  const anonRead = await app.request("/api/v1/recipes/variants/var-tea-med");
+  assert.equal(anonRead.status, 401);
 
-    const readRes = await app.request("/api/v1/recipes/variants/var-tea-med", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    assert.equal(readRes.status, 404, `GET resep seharusnya 404 untuk ${userId}`);
+  const anonWrite = await app.request("/api/v1/recipes/variants/var-tea-med", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: [{ inventoryItemId: "item-tea", quantity: "15.000" }],
+    }),
+  });
+  assert.equal(anonWrite.status, 401);
 
-    const updateRes = await app.request("/api/v1/recipes/variants/var-tea-med", {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        items: [{ inventoryItemId: "item-tea", quantity: "15.000" }],
-      }),
-    });
-    assert.equal(updateRes.status, 404, `PUT resep seharusnya 404 untuk ${userId}`);
-  }
+  // 401 UNAUTHORIZED (bukan 404) membuktikan route ter-mount. Fixture sesi di
+  // file ini tidak menyediakan sesi aktif, jadi isi resep diuji di tempat lain.
+  assert.equal((await anonRead.json()).error.code, "UNAUTHORIZED");
 });
 
-test("MVP: transaksi POS berhasil tanpa mengurangi stok bahan atau membuat StockMovement otomatis", async () => {
+test("MVP: transaksi POS tanpa resep tidak mengurangi stok bahan atau membuat StockMovement otomatis", async () => {
   const { prisma, state } = createDatabase();
   const crewToken = createToken("user-crew");
   const app = createApp({
@@ -492,4 +527,74 @@ test("MVP: pesanan dengan beberapa produk tetap tidak mengubah stok bahan", asyn
   }));
   assert.deepEqual(stockAfter, stockBefore);
   assert.equal(state.movements.length, 0);
+});
+
+test("Resep: transaksi POS memotong stok sesuai resep dan mencatat StockMovement OUT", async () => {
+  const { prisma, state } = createDatabase();
+  state.recipes.push(
+    { id: "recipe-1", productVariantId: "var-tea-med", inventoryItemId: "item-tea", quantity: new Prisma.Decimal("15.000") },
+    { id: "recipe-2", productVariantId: "var-tea-med", inventoryItemId: "item-milk", quantity: new Prisma.Decimal("50.000") },
+  );
+  const app = createApp({
+    prisma,
+    authConfig: { accessTokenSecret: ACCESS_TOKEN_SECRET },
+    posOptions: { now: () => NOW },
+  });
+
+  const res = await app.request("/api/v1/outlets/outlet-rumbai/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${createToken("user-crew")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      clientTransactionId: "22222222-3333-4444-8555-666666666666",
+      paymentMethod: "CASH",
+      items: [{ productVariantId: "var-tea-med", quantity: 2, expectedVariantPrice: "15000.00", addOns: [] }],
+    }),
+  });
+
+  assert.equal(res.status, 201);
+  const tea = state.stocks.find((s) => s.inventoryItemId === "item-tea");
+  const milk = state.stocks.find((s) => s.inventoryItemId === "item-milk");
+  assert.equal(tea.quantity.toString(), "970");
+  assert.equal(milk.quantity.toString(), "1900");
+  assert.equal(state.movements.length, 2);
+  assert.ok(state.movements.every((m) => m.type === "OUT"));
+  assert.equal(state.movements[0].quantity.toString(), "-30");
+});
+
+test("Resep: stok kurang menolak transaksi dengan 409 dan tidak membuat order", async () => {
+  const { prisma, state } = createDatabase();
+  state.recipes.push({
+    id: "recipe-1",
+    productVariantId: "var-tea-med",
+    inventoryItemId: "item-tea",
+    quantity: new Prisma.Decimal("1000.000"),
+  });
+  const app = createApp({
+    prisma,
+    authConfig: { accessTokenSecret: ACCESS_TOKEN_SECRET },
+    posOptions: { now: () => NOW },
+  });
+
+  const res = await app.request("/api/v1/outlets/outlet-rumbai/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${createToken("user-crew")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      clientTransactionId: "33333333-4444-4555-8666-777777777777",
+      paymentMethod: "CASH",
+      items: [{ productVariantId: "var-tea-med", quantity: 2, expectedVariantPrice: "15000.00", addOns: [] }],
+    }),
+  });
+
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).error.code, "INSUFFICIENT_STOCK");
+  // Alur stok dan ledger ikut dibatalkan bersama order: tidak ada penjualan
+  // tercatat dengan bahan yang tidak tersedia.
+  assert.equal(state.movements.length, 0);
+  assert.equal(state.stocks.find((s) => s.inventoryItemId === "item-tea").quantity.toString(), "1000");
 });

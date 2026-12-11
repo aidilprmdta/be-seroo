@@ -40,6 +40,8 @@ const child = spawn(
     "--test-reporter=tap",
     "tests/pos-concurrency.pg.test.js",
     "tests/cash-flow.pg.test.js",
+    "tests/split-payment.pg.js",
+    "tests/recipe-stock.pg.test.js",
   ],
   { cwd: root, env: { ...env, PG_RACE_ITERATIONS: String(iterations) }, stdio: ["ignore", "pipe", "inherit"] },
 );

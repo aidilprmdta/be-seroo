@@ -6,6 +6,19 @@ import { writeAuditLog } from "../audit/service.js";
 import { InventoryError } from "./errors.js";
 import { parseCreateItem, parseUpdateItem } from "./itemValidation.js";
 
+// Relasi yang membuat bahan baku tidak boleh dihapus permanen (cukup dinonaktifkan).
+// Waste & laporan kehilangan memakai onDelete: SetNull, jadi tanpa penjagaan ini
+// riwayat kehilangan tautan item tanpa jejak.
+const ITEM_USAGE = [
+  ["stocks", "stok outlet"],
+  ["movements", "mutasi stok"],
+  ["requestItems", "permintaan stok"],
+  ["outletRequestItems", "permintaan stok outlet"],
+  ["wasteRecords", "catatan waste"],
+  ["lossReports", "laporan kehilangan"],
+  ["recipeItems", "resep produk"],
+];
+
 async function requireAdminPusat(prisma, userId) {
   const membership = await prisma.outletMembership.findFirst({
     where: { userId, role: "ADMIN_PUSAT" },
@@ -141,6 +154,51 @@ export function createInventoryItemRoutes({
         },
       },
     });
+  });
+
+  // Hapus permanen hanya untuk bahan yang belum pernah dipakai data operasional.
+  routes.delete("/:itemId", authenticate, async (c) => {
+    const auth = c.get("auth");
+    await requireAdminPusat(prisma, auth.userId);
+    const itemId = c.req.param("itemId");
+
+    const existing = await prisma.inventoryItem.findUnique({
+      where: { id: itemId },
+      include: {
+        _count: {
+          select: Object.fromEntries(ITEM_USAGE.map(([key]) => [key, true])),
+        },
+      },
+    });
+    if (!existing) {
+      throw new InventoryError("NOT_FOUND", 404, "Bahan baku tidak ditemukan.");
+    }
+
+    const usedBy = ITEM_USAGE.filter(
+      ([key]) => (existing._count[key] ?? 0) > 0,
+    ).map(([, label]) => label);
+    if (usedBy.length > 0) {
+      throw new InventoryError(
+        "ITEM_IN_USE",
+        409,
+        `Bahan baku masih dipakai pada ${usedBy.join(", ")}. Nonaktifkan bahan ini agar riwayat tetap utuh.`,
+      );
+    }
+
+    await prisma.inventoryItem.delete({ where: { id: itemId } });
+
+    await writeAuditLog(prisma, {
+      actorUserId: auth.userId,
+      sessionId: auth.sessionId,
+      outletId: null,
+      action: "INVENTORY_ITEM_DELETED",
+      resourceType: "InventoryItem",
+      resourceId: itemId,
+      outcome: "SUCCESS",
+      metadata: { name: existing.name, unit: existing.unit },
+    });
+
+    return c.json({ success: true, data: { deletedId: itemId } });
   });
 
   return routes;
