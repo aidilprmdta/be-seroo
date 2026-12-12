@@ -1,41 +1,27 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { AppError } from "./core/AppError.js";
 import { createAuthRoutes } from "./auth/routes.js";
-import { AuthError } from "./auth/errors.js";
-import { PosError } from "./pos/errors.js";
 import { createPosRoutes } from "./pos/routes.js";
-import { InventoryError } from "./inventory/errors.js";
 import { createInventoryRoutes } from "./inventory/routes.js";
 import { createInventoryItemRoutes } from "./inventory/adminItemRoutes.js";
-import { ExpenseError } from "./expenses/errors.js";
 import { createExpenseRoutes } from "./expenses/routes.js";
-import { ReportError } from "./reports/errors.js";
 import { createReportRoutes } from "./reports/routes.js";
 import { createAdminReportRoutes } from "./reports/adminRoutes.js";
-import { ClosingError } from "./closings/errors.js";
 import { createClosingRoutes } from "./closings/routes.js";
-import { DashboardError } from "./dashboard/errors.js";
 import { createDashboardRoutes } from "./dashboard/routes.js";
-import { CatalogAdminError } from "./catalog/errors.js";
 import { createCatalogAdminRoutes } from "./catalog/routes.js";
-import { OutletAccessError } from "./outlets/accessErrors.js";
 import { createOutletAccessRoutes } from "./outlets/accessRoutes.js";
-import { createOutletAdminRoutes, OutletAdminError } from "./outlets/adminRoutes.js";
-import { AdminAccountError } from "./accounts/errors.js";
+import { createOutletAdminRoutes } from "./outlets/adminRoutes.js";
 import { createAdminAccountRoutes } from "./accounts/adminRoutes.js";
-import { AuditError } from "./audit/errors.js";
 import { createAuditRoutes, createManagerAuditRoutes } from "./audit/routes.js";
-import { OutletAvailabilityError } from "./catalog/availabilityErrors.js";
 import { createCatalogAvailabilityRoutes } from "./catalog/availabilityRoutes.js";
-import { LossReportError } from "./loss-reports/errors.js";
 import { createLossReportRoutes } from "./loss-reports/routes.js";
 import { createShopeeFoodRoutes } from "./shopee-food/routes.js";
 import { createShiftHandoverRoutes } from "./shift-handover/routes.js";
 import { createReceiptRoutes } from "./receipt/routes.js";
-import { NotificationError } from "./notifications/errors.js";
 import { createNotificationRoutes } from "./notifications/routes.js";
-import { RecipeError } from "./recipes/errors.js";
 import { createRecipeRoutes } from "./recipes/routes.js";
 
 export function createApp({
@@ -325,33 +311,9 @@ export function createApp({
   );
 
   app.onError((error, c) => {
-    if (
-      error instanceof AuthError ||
-      error instanceof PosError ||
-      error instanceof InventoryError ||
-      error instanceof ExpenseError ||
-      error instanceof ReportError ||
-      error instanceof ClosingError ||
-      error instanceof DashboardError ||
-      error instanceof CatalogAdminError ||
-      error instanceof OutletAccessError ||
-      error instanceof OutletAdminError ||
-      error instanceof AdminAccountError ||
-      error instanceof AuditError ||
-      error instanceof OutletAvailabilityError ||
-      error instanceof LossReportError ||
-      error instanceof NotificationError ||
-      error instanceof RecipeError
-    ) {
+    if (error instanceof AppError) {
       return c.json(
-        {
-          success: false,
-          error: {
-            code: error.code,
-            message: error.message,
-            requestId: c.get("requestId"),
-          },
-        },
+        error.toJSON(c.get("requestId")),
         error.statusCode || error.status || 400,
       );
     }

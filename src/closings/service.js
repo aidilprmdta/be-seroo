@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
+import { BaseService } from "../core/BaseService.js";
 import { ClosingError } from "./errors.js";
 import {
   getDailyRange,
@@ -823,4 +824,37 @@ export async function listClosings({ prisma, outletId, closingType }) {
       createdAt: a.createdAt.toISOString(),
     })),
   }));
+}
+
+/**
+ * Outlet daily & monthly closing lifecycle service.
+ */
+export class ClosingService extends BaseService {
+  recordCashOpening({ outletId, userId, payload }) {
+    return recordCashOpening(this.prisma, { outletId, userId, payload });
+  }
+
+  getCashOpening({ outletId, periodKey }) {
+    return getCashOpening(this.prisma, { outletId, periodKey });
+  }
+
+  getUnfinishedTransactions({ outletId, start, end }) {
+    return getUnfinishedTransactions({ prisma: this.prisma, outletId, start, end });
+  }
+
+  getClosingPreview(params) {
+    return getClosingPreview({ prisma: this.prisma, ...params });
+  }
+
+  performClosing(params) {
+    return performClosing({ prisma: this.prisma, ...params });
+  }
+
+  reopenClosing(params) {
+    return reopenClosing({ prisma: this.prisma, ...params });
+  }
+
+  listClosings({ outletId, closingType }) {
+    return listClosings({ prisma: this.prisma, outletId, closingType });
+  }
 }

@@ -1,8 +1,3 @@
-export class AdminAccountError extends Error {
-  constructor(code, statusCode, message) {
-    super(message);
-    this.name = "AdminAccountError";
-    this.code = code;
-    this.statusCode = statusCode;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class AdminAccountError extends AppError {}

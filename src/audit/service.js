@@ -1,3 +1,5 @@
+import { BaseService } from "../core/BaseService.js";
+
 const SENSITIVE_KEY = /(password|token|secret|authorization|cookie|credential|hash|api.?key)/i;
 const MAX_STRING_LENGTH = 500;
 const MAX_KEYS = 50;
@@ -38,19 +40,28 @@ export function sanitizeAuditMetadata(metadata, { extraKeyPattern } = {}) {
   return redact(metadata, 0, extraKeyPattern ?? null);
 }
 
+/**
+ * Audit logging service with automatic metadata redaction.
+ */
+export class AuditService extends BaseService {
+  async write(data) {
+    if (!this.prisma.auditLog?.create) return null;
+    return this.prisma.auditLog.create({
+      data: {
+        actorUserId: data.actorUserId ?? null,
+        sessionId: data.sessionId ?? null,
+        outletId: data.outletId ?? null,
+        action: data.action,
+        resourceType: data.resourceType,
+        resourceId: data.resourceId ?? null,
+        outcome: data.outcome ?? "SUCCESS",
+        metadata: sanitizeAuditMetadata(data.metadata),
+        ...(data.createdAt ? { createdAt: data.createdAt } : {}),
+      },
+    });
+  }
+}
+
 export async function writeAuditLog(prisma, data) {
-  if (!prisma.auditLog?.create) return null;
-  return prisma.auditLog.create({
-    data: {
-      actorUserId: data.actorUserId ?? null,
-      sessionId: data.sessionId ?? null,
-      outletId: data.outletId ?? null,
-      action: data.action,
-      resourceType: data.resourceType,
-      resourceId: data.resourceId ?? null,
-      outcome: data.outcome ?? "SUCCESS",
-      metadata: sanitizeAuditMetadata(data.metadata),
-      ...(data.createdAt ? { createdAt: data.createdAt } : {}),
-    },
-  });
+  return new AuditService(prisma).write(data);
 }

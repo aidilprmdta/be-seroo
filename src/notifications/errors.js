@@ -1,8 +1,3 @@
-export class NotificationError extends Error {
-  constructor(code, statusCode, message) {
-    super(message);
-    this.name = "NotificationError";
-    this.code = code;
-    this.statusCode = statusCode;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class NotificationError extends AppError {}

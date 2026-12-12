@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { BaseService } from "../core/BaseService.js";
 import { DashboardError } from "./errors.js";
 import {
   getTodayInJakarta,
@@ -6,12 +7,20 @@ import {
   getDailyRange,
 } from "../reports/service.js";
 
-export async function getDashboardData({
-  prisma,
-  outletId,
-  now = new Date(),
-}) {
-  const currentDate = now instanceof Function ? now() : now;
+/**
+ * Outlet dashboard aggregation service.
+ */
+export class DashboardService extends BaseService {
+  #now;
+
+  constructor({ prisma, now = new Date() }) {
+    super(prisma);
+    this.#now = now;
+  }
+
+  async getDashboardData({ outletId }) {
+    const prisma = this.prisma;
+    const currentDate = this.#now instanceof Function ? this.#now() : this.#now;
   const todayStr = getTodayInJakarta(currentDate);
   const currentMonthStr = getCurrentMonthInJakarta(currentDate);
   const { start: todayStart, end: todayEnd } = getDailyRange(todayStr);
@@ -291,5 +300,14 @@ export async function getDashboardData({
     },
     activities,
   };
+  }
+}
+
+export async function getDashboardData({
+  prisma,
+  outletId,
+  now = new Date(),
+}) {
+  return new DashboardService({ prisma, now }).getDashboardData({ outletId });
 }
 

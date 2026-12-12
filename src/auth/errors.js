@@ -1,11 +1,6 @@
-export class AuthError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = "AuthError";
-    this.code = code;
-    this.status = status;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class AuthError extends AppError {}
 
 export function invalidCredentials() {
   return new AuthError(

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { BaseService } from "../core/BaseService.js";
 import { AuthError, invalidCredentials } from "./errors.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import {
@@ -77,54 +78,69 @@ function resolveSessionPolicy(user) {
   };
 }
 
-async function revokeSession(tx, sessionId, now) {
-  await tx.authSession.updateMany({
-    where: { id: sessionId, revokedAt: null },
-    data: { revokedAt: now },
-  });
-  await tx.refreshToken.updateMany({
-    where: { sessionId, revokedAt: null },
-    data: { revokedAt: now },
-  });
-}
+/**
+ * Authentication and session lifecycle service.
+ */
+export class AuthService extends BaseService {
+  #accessTokenSecret;
+  #verifyPasswordFn;
+  #hashPasswordFn;
+  #now;
+  #dummyPasswordHash;
 
-export function createAuthService({
-  prisma,
-  accessTokenSecret,
-  verifyPasswordFn = verifyPassword,
-  hashPasswordFn = hashPassword,
-  now = () => new Date(),
-}) {
-  let dummyPasswordHash;
+  constructor({
+    prisma,
+    accessTokenSecret,
+    verifyPasswordFn = verifyPassword,
+    hashPasswordFn = hashPassword,
+    now = () => new Date(),
+  }) {
+    super(prisma);
+    this.#accessTokenSecret = accessTokenSecret;
+    this.#verifyPasswordFn = verifyPasswordFn;
+    this.#hashPasswordFn = hashPasswordFn;
+    this.#now = now;
+  }
 
-  async function verifyCredentials(user, password) {
+  async #revokeSession(tx, sessionId, revokedAt) {
+    await tx.authSession.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt },
+    });
+    await tx.refreshToken.updateMany({
+      where: { sessionId, revokedAt: null },
+      data: { revokedAt },
+    });
+  }
+
+  async #verifyCredentials(user, password) {
     if (!user) {
-      dummyPasswordHash ??= hashPasswordFn(randomBytes(32).toString("hex"));
-      await verifyPasswordFn(password, await dummyPasswordHash);
+      this.#dummyPasswordHash ??= this.#hashPasswordFn(randomBytes(32).toString("hex"));
+      await this.#verifyPasswordFn(password, await this.#dummyPasswordHash);
       throw invalidCredentials();
     }
 
-    if (!(await verifyPasswordFn(password, user.passwordHash))) {
+    if (!(await this.#verifyPasswordFn(password, user.passwordHash))) {
       throw invalidCredentials();
     }
   }
 
-  function accessTokenFor(userId, sessionId, issuedAt) {
+  #accessTokenFor(userId, sessionId, issuedAt) {
     return createAccessToken({
       userId,
       sessionId,
-      secret: accessTokenSecret,
+      secret: this.#accessTokenSecret,
       now: issuedAt,
     });
   }
 
-  async function createSession(user, deviceName) {
-    const issuedAt = now();
+  async #createSession(user, deviceName) {
+    const issuedAt = this.#now();
     const policy = resolveSessionPolicy(user);
     const expiresAt = new Date(issuedAt.getTime() + policy.absoluteLifetimeMs);
     const refreshToken = createRefreshToken();
 
-    const session = await prisma.$transaction(async (tx) => {
+    const session = await this.runInTransaction(async (tx) => {
       const latestUser = await tx.user.findUnique({
         where: { id: user.id },
         select: { id: true, passwordHash: true, isActive: true },
@@ -166,7 +182,7 @@ export function createAuthService({
       if (overflow >= 0) {
         const sessionsToRevoke = activeSessions.slice(0, overflow + 1);
         for (const sessionToRevoke of sessionsToRevoke) {
-          await revokeSession(tx, sessionToRevoke.id, issuedAt);
+          await this.#revokeSession(tx, sessionToRevoke.id, issuedAt);
         }
       }
 
@@ -190,7 +206,7 @@ export function createAuthService({
     });
 
     return {
-      accessToken: accessTokenFor(user.id, session.id, issuedAt),
+      accessToken: this.#accessTokenFor(user.id, session.id, issuedAt),
       tokenType: "Bearer",
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshToken,
@@ -199,8 +215,8 @@ export function createAuthService({
     };
   }
 
-  async function login({ email, password, deviceName }) {
-    const user = await prisma.user.findUnique({
+  async login({ email, password, deviceName }) {
+    const user = await this.prisma.user.findUnique({
       where: { email },
       select: {
         ...userProfileSelect,
@@ -208,7 +224,7 @@ export function createAuthService({
       },
     });
 
-    await verifyCredentials(user, password);
+    await this.#verifyCredentials(user, password);
 
     if (!user.isActive) {
       throw new AuthError(
@@ -218,19 +234,19 @@ export function createAuthService({
       );
     }
 
-    const tokens = await createSession(user, deviceName);
+    const tokens = await this.#createSession(user, deviceName);
     return {
       ...tokens,
       user: publicUser(user),
     };
   }
 
-  async function refresh({ refreshToken }) {
+  async refresh({ refreshToken }) {
     const tokenHash = hashRefreshToken(refreshToken);
     const replacementToken = createRefreshToken();
-    const refreshedAt = now();
+    const refreshedAt = this.#now();
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await this.runInTransaction(async (tx) => {
       const current = await tx.refreshToken.findUnique({
         where: { tokenHash },
         include: {
@@ -250,7 +266,7 @@ export function createAuthService({
 
       const session = current.session;
       if (current.usedAt) {
-        await revokeSession(tx, session.id, refreshedAt);
+        await this.#revokeSession(tx, session.id, refreshedAt);
         return { error: "REFRESH_TOKEN_REUSE_DETECTED" };
       }
 
@@ -259,12 +275,12 @@ export function createAuthService({
       }
 
       if (session.expiresAt <= refreshedAt) {
-        await revokeSession(tx, session.id, refreshedAt);
+        await this.#revokeSession(tx, session.id, refreshedAt);
         return { error: "INVALID_REFRESH_TOKEN" };
       }
 
       if (!session.user.isActive) {
-        await revokeSession(tx, session.id, refreshedAt);
+        await this.#revokeSession(tx, session.id, refreshedAt);
         return { error: "ACCOUNT_DISABLED" };
       }
 
@@ -278,7 +294,7 @@ export function createAuthService({
       });
 
       if (consumed.count !== 1) {
-        await revokeSession(tx, session.id, refreshedAt);
+        await this.#revokeSession(tx, session.id, refreshedAt);
         return { error: "REFRESH_TOKEN_REUSE_DETECTED" };
       }
 
@@ -295,7 +311,7 @@ export function createAuthService({
       });
 
       return {
-        accessToken: accessTokenFor(session.userId, session.id, refreshedAt),
+        accessToken: this.#accessTokenFor(session.userId, session.id, refreshedAt),
         tokenType: "Bearer",
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
         refreshToken: replacementToken,
@@ -324,8 +340,8 @@ export function createAuthService({
     return result;
   }
 
-  async function getCurrentUser(userId) {
-    const user = await prisma.user.findUnique({
+  async getCurrentUser(userId) {
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: userProfileSelect,
     });
@@ -341,13 +357,13 @@ export function createAuthService({
     return publicUser(user);
   }
 
-  async function changePassword({
+  async changePassword({
     userId,
     sessionId,
     currentPassword,
     newPassword,
   }) {
-    const user = await prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, passwordHash: true, isActive: true },
     });
@@ -360,7 +376,7 @@ export function createAuthService({
       );
     }
 
-    if (!(await verifyPasswordFn(currentPassword, user.passwordHash))) {
+    if (!(await this.#verifyPasswordFn(currentPassword, user.passwordHash))) {
       throw new AuthError(
         "INVALID_CURRENT_PASSWORD",
         400,
@@ -368,10 +384,10 @@ export function createAuthService({
       );
     }
 
-    const passwordHash = await hashPasswordFn(newPassword);
-    const changedAt = now();
+    const passwordHash = await this.#hashPasswordFn(newPassword);
+    const changedAt = this.#now();
 
-    await prisma.$transaction(async (tx) => {
+    await this.runInTransaction(async (tx) => {
       const updated = await tx.user.updateMany({
         where: {
           id: userId,
@@ -419,24 +435,24 @@ export function createAuthService({
     return { passwordChanged: true };
   }
 
-  async function logout({ refreshToken }) {
-    const token = await prisma.refreshToken.findUnique({
+  async logout({ refreshToken }) {
+    const token = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashRefreshToken(refreshToken) },
       select: { sessionId: true },
     });
 
     if (token) {
-      await prisma.$transaction(async (tx) => {
-        await revokeSession(tx, token.sessionId, now());
+      await this.runInTransaction(async (tx) => {
+        await this.#revokeSession(tx, token.sessionId, this.#now());
       });
     }
 
     return { loggedOut: true };
   }
 
-  async function logoutAll(userId) {
-    const revokedAt = now();
-    return prisma.$transaction(async (tx) => {
+  async logoutAll(userId) {
+    const revokedAt = this.#now();
+    return this.runInTransaction(async (tx) => {
       const sessions = await tx.authSession.findMany({
         where: { userId },
         select: { id: true },
@@ -460,13 +476,8 @@ export function createAuthService({
       };
     });
   }
+}
 
-  return {
-    login,
-    refresh,
-    getCurrentUser,
-    changePassword,
-    logout,
-    logoutAll,
-  };
+export function createAuthService(deps) {
+  return new AuthService(deps);
 }

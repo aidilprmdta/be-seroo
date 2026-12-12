@@ -1,10 +1,4 @@
-export class OutletAccessError extends Error {
-  constructor(code, statusCode, message, details) {
-    super(message);
-    this.name = "OutletAccessError";
-    this.code = code;
-    this.statusCode = statusCode;
-    this.details = details;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class OutletAccessError extends AppError {}
 

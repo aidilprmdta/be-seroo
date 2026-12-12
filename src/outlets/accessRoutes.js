@@ -184,7 +184,7 @@ export function createOutletAccessRoutes({
     const outletId = c.req.param("outletId");
     assertOutletId(outletId);
     const auth = c.get("auth");
-    await requireOutletOwnerOrAdmin(prisma, auth.userId, outletId);
+    const callerRole = await requireOutletOwnerOrAdmin(prisma, auth.userId, outletId);
 
     const memberships = await prisma.outletMembership.findMany({
       where: { outletId },
@@ -201,11 +201,17 @@ export function createOutletAccessRoutes({
       orderBy: { createdAt: "asc" },
     });
 
+    // Akun pusat bersifat global, bukan staf outlet: Owner Mitra tidak boleh melihatnya.
+    const visibleMemberships =
+      callerRole === "ADMIN_PUSAT"
+        ? memberships
+        : memberships.filter((m) => m.role !== "ADMIN_PUSAT");
+
     return c.json({
       success: true,
       data: {
         outletId,
-        members: memberships.map((m) => ({
+        members: visibleMemberships.map((m) => ({
           membershipId: m.id,
           userId: m.user.id,
           name: m.user.name,

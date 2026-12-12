@@ -513,7 +513,12 @@ test("OWNER MITRA: Dapat melihat dan mengelola keanggotaan Crew & Manager di out
   });
   assert.equal(listMembersRes.status, 200);
   const listBody = await listMembersRes.json();
-  assert.ok(listBody.data.members.length >= 3); // Admin, Owner, Manager, Crew
+  // Owner Mitra hanya melihat staf outlet: akun Admin Pusat tidak boleh bocor ke daftar ini.
+  const memberRoles = listBody.data.members.map((m) => m.role);
+  assert.ok(!memberRoles.includes("ADMIN_PUSAT"));
+  assert.ok(memberRoles.includes("OWNER_MITRA"));
+  assert.ok(memberRoles.includes("MANAGER"));
+  assert.ok(memberRoles.includes("CREW"));
 
   // B. Menugaskan calon kasir baru sebagai CREW di outlet Rumbai
   const assignCrewRes = await app.request("/api/v1/outlets/outlet-rumbai/members", {

@@ -4,14 +4,9 @@ import { z } from "zod";
 import { createAuthenticationMiddleware } from "../auth/middleware.js";
 import { writeAuditLog } from "../audit/service.js";
 
-export class OutletAdminError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = "OutletAdminError";
-    this.code = code;
-    this.status = status;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class OutletAdminError extends AppError {}
 
 const createOutletSchema = z.object({
   code: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/, "Kode hanya huruf, angka, -, _"),

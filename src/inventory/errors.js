@@ -1,8 +1,3 @@
-export class InventoryError extends Error {
-  constructor(code, status, message) {
-    super(message);
-    this.name = "InventoryError";
-    this.code = code;
-    this.status = status;
-  }
-}
+import { AppError } from "../core/AppError.js";
+
+export class InventoryError extends AppError {}

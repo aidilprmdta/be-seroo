@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { BaseService } from "../core/BaseService.js";
 import { ReportError } from "./errors.js";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -454,4 +455,17 @@ export async function getMonthlyReport({ prisma, outletId, monthStr, now = new D
     ...aggregates,
     dailyBreakdown,
   };
+}
+
+/**
+ * Outlet daily & monthly reporting service.
+ */
+export class ReportService extends BaseService {
+  async getDailyReport({ outletId, dateStr, now = new Date() }) {
+    return getDailyReport({ prisma: this.prisma, outletId, dateStr, now });
+  }
+
+  async getMonthlyReport({ outletId, monthStr, now = new Date() }) {
+    return getMonthlyReport({ prisma: this.prisma, outletId, monthStr, now });
+  }
 }
