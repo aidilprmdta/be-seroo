@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { Hono } from "hono";
+import { BaseService } from "../core/BaseService.js";
 import { z } from "zod";
 import { createAuthenticationMiddleware } from "../auth/middleware.js";
 import { writeAuditLog } from "../audit/service.js";
@@ -947,13 +948,22 @@ async function createOrder({
   }
 }
 
-export function createPosRoutes({
-  prisma,
-  accessTokenSecret,
-  now = () => new Date(),
-  orderNumberFactory = randomUUID,
-}) {
-  const routes = new Hono();
+export class PosRoutes extends BaseService {
+  #deps;
+
+  constructor(deps) {
+    super(deps.prisma);
+    this.#deps = deps;
+  }
+
+  createRouter() {
+    const {
+      prisma,
+      accessTokenSecret,
+      now = () => new Date(),
+      orderNumberFactory = randomUUID,
+    } = this.#deps;
+    const routes = new Hono();
   const authenticate = createAuthenticationMiddleware({
     prisma,
     accessTokenSecret,
@@ -1922,5 +1932,10 @@ export function createPosRoutes({
     },
   );
 
-  return routes;
+    return routes;
+  }
+}
+
+export function createPosRoutes(deps) {
+  return new PosRoutes(deps).createRouter();
 }

@@ -11,6 +11,16 @@ import { AuditService } from "../src/audit/service.js";
 import { CatalogService } from "../src/catalog/service.js";
 import { ClosingService } from "../src/closings/service.js";
 import { ReportService } from "../src/reports/service.js";
+import { ShopeeFoodService } from "../src/shopee-food/service.js";
+import { ShiftHandoverService } from "../src/shift-handover/service.js";
+import { NotificationService } from "../src/notifications/service.js";
+import { ReceiptService } from "../src/receipt/service.js";
+import { LossReportService } from "../src/loss-reports/service.js";
+import { OutletService } from "../src/outlets/service.js";
+import { AccountService } from "../src/accounts/service.js";
+import { InventoryService } from "../src/inventory/service.js";
+import { ExpenseService } from "../src/expenses/service.js";
+import { PosRoutes } from "../src/pos/routes.js";
 
 test("OOP Abstraction: BaseService cannot be instantiated directly", () => {
   assert.throws(() => new BaseService({}), TypeError);
@@ -40,6 +50,16 @@ test("OOP Inheritance & Wrapper Compatibility: All backend services extend BaseS
     new CatalogService(fakePrisma),
     new ClosingService(fakePrisma),
     new ReportService(fakePrisma),
+    new ShopeeFoodService({ prisma: fakePrisma }),
+    new ShiftHandoverService({ prisma: fakePrisma }),
+    new NotificationService({ prisma: fakePrisma }),
+    new ReceiptService({ prisma: fakePrisma }),
+    new LossReportService({ prisma: fakePrisma }),
+    new OutletService({ prisma: fakePrisma }),
+    new AccountService({ prisma: fakePrisma }),
+    new InventoryService({ prisma: fakePrisma }),
+    new ExpenseService({ prisma: fakePrisma }),
+    new PosRoutes({ prisma: fakePrisma }),
   ];
 
   assert.ok(services[0] instanceof AuthService);

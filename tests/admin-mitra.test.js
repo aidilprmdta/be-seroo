@@ -544,6 +544,27 @@ test("OWNER MITRA: Dapat melihat dan mengelola keanggotaan Crew & Manager di out
 });
 
 // -------------------------------------------------------------------------
+// 3b. ADMIN PUSAT: Daftar anggota tetap memuat akun pusat
+// -------------------------------------------------------------------------
+test("ADMIN PUSAT: daftar anggota outlet tetap memuat akun Admin Pusat", async () => {
+  const { prisma } = createDatabase();
+  const adminToken = createToken("user-admin");
+
+  const app = createApp({
+    prisma,
+    authConfig: { accessTokenSecret: ACCESS_TOKEN_SECRET },
+    outletAccessOptions: { now: () => NOW },
+  });
+
+  const res = await app.request("/api/v1/outlets/outlet-rumbai/members", {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(res.status, 200);
+  const roles = (await res.json()).data.members.map((m) => m.role);
+  assert.ok(roles.includes("ADMIN_PUSAT"));
+});
+
+// -------------------------------------------------------------------------
 // 4. ISOLASI OUTLET & PRIVILEGE ESCALATION: Owner Mitra Dibatasi
 // -------------------------------------------------------------------------
 test("ISOLASI OUTLET: Owner Mitra Rumbai ditolak saat mencoba mengelola akses Outlet Panam", async () => {

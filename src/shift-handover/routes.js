@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createAuthenticationMiddleware } from "../auth/middleware.js";
 import { PosError } from "./errors.js";
+import { createShiftHandoverService } from "./service.js";
 
 const handoverSchema = z
   .object({
@@ -40,14 +41,13 @@ async function requireOutletMembership(prisma, userId, outletId, allowedRoles = 
   return membership;
 }
 
-async function assertCrewMember(prisma, userId, outletId) {
-  const membership = await prisma.outletMembership.findUnique({
-    where: { userId_outletId: { userId, outletId } },
-  });
-  if (!membership || membership.role !== "CREW") {
-    throw new PosError("FORBIDDEN", 403, "Hanya crew yang dapat mengajukan serah terima.");
+function parseBody(schema, value) {
+  try {
+    return schema.parse(value);
+  } catch (err) {
+    if (err instanceof z.ZodError) throw new PosError("VALIDATION_ERROR", 400, err.issues[0].message);
+    throw err;
   }
-  return membership;
 }
 
 export function createShiftHandoverRoutes({
@@ -56,6 +56,7 @@ export function createShiftHandoverRoutes({
 }) {
   const routes = new Hono();
   const authenticate = createAuthenticationMiddleware({ prisma, accessTokenSecret });
+  const service = createShiftHandoverService({ prisma });
 
   routes.post("/:outletId/request", authenticate, async (c) => {
     const outletId = c.req.param("outletId");
@@ -63,60 +64,10 @@ export function createShiftHandoverRoutes({
     const auth = c.get("auth");
     await requireOutletMembership(prisma, auth.userId, outletId, ["CREW", "MANAGER", "OWNER", "OWNER_MITRA"]);
 
-    let body;
-    try { body = handoverSchema.parse(await c.req.json()); } catch (err) {
-      if (err instanceof z.ZodError) throw new PosError("VALIDATION_ERROR", 400, err.issues[0].message);
-      throw err;
-    }
+    const body = parseBody(handoverSchema, await c.req.json());
+    const result = await service.requestHandover({ outletId, userId: auth.userId, body });
 
-    // Validate crewUserId if provided
-    if (body.crewUserId) {
-      const crew = await prisma.user.findUnique({ where: { id: body.crewUserId } });
-      if (!crew) throw new PosError("CREW_NOT_FOUND", 404, "Kru yang dimaksud tidak ditemukan.");
-    }
-
-    const existing = await prisma.shiftHandover.findFirst({
-      where: {
-        outletId,
-        nextOutlet: body.nextOutlet,
-        status: { in: ["PENDING", "ACCEPTED"] },
-      },
-    });
-    if (existing) {
-      return c.json({ success: true, data: { handover: {
-        id: existing.id, currentOutlet: existing.outletId, nextOutlet: existing.nextOutlet,
-        crewName: existing.crewName, crewUserId: existing.crewUserId, status: existing.status,
-        summary: existing.summary, cashHandover: existing.cashHandover,
-        checklistAgenda: existing.checklistAgenda, checklistService: existing.checklistService,
-        notes: existing.notes, handoverAt: existing.handoverAt?.toISOString() || null,
-        createdAt: existing.createdAt.toISOString(),
-      } } }, 200);
-    }
-
-    const handover = await prisma.shiftHandover.create({
-      data: {
-        outletId,
-        // Schema hanya punya outletId; currentOutlet di request adalah outlet asal yang sama.
-        nextOutlet: body.nextOutlet,
-        crewUserId: body.crewUserId || auth.userId,
-        crewName: body.crewName || (await prisma.user.findUnique({ where: { id: auth.userId } }).then((u) => u?.name)),
-        handoverAt: body.handoverAt || new Date(),
-        summary: body.summary,
-        cashHandover: body.cashHandover,
-        checklistAgenda: body.checklistAgenda,
-        checklistService: body.checklistService,
-        notes: body.notes,
-      },
-    });
-
-    return c.json({ success: true, data: { handover: {
-      id: handover.id, currentOutlet: handover.outletId, nextOutlet: handover.nextOutlet,
-      crewName: handover.crewName, crewUserId: handover.crewUserId, status: handover.status,
-      summary: handover.summary, cashHandover: handover.cashHandover,
-      checklistAgenda: handover.checklistAgenda, checklistService: handover.checklistService,
-      notes: handover.notes, handoverAt: handover.handoverAt?.toISOString() || null,
-      createdAt: handover.createdAt.toISOString(),
-    } } }, 201);
+    return c.json({ success: true, data: { handover: result.handover } }, result.created ? 201 : 200);
   });
 
   routes.get("/:outletId/requests", authenticate, async (c) => {
@@ -125,24 +76,12 @@ export function createShiftHandoverRoutes({
     const auth = c.get("auth");
     await requireOutletMembership(prisma, auth.userId, outletId);
 
-    const statusFilter = c.req.query("status");
-    const where = { outletId };
-    if (statusFilter) where.status = statusFilter;
-
-    const handovers = await prisma.shiftHandover.findMany({
-      where,
-      orderBy: { handoverAt: "desc" },
+    const handovers = await service.listHandovers({
+      outletId,
+      status: c.req.query("status"),
     });
 
-    return c.json({ success: true, data: { handovers: handovers.map((h) => ({
-      id: h.id, currentOutlet: h.outletId, nextOutlet: h.nextOutlet,
-      crewName: h.crewName, crewUserId: h.crewUserId, status: h.status,
-      summary: h.summary, cashHandover: h.cashHandover,
-      checklistAgenda: h.checklistAgenda, checklistService: h.checklistService,
-      notes: h.notes, handoverAt: h.handoverAt?.toISOString() || null,
-      createdAt: h.createdAt.toISOString(), acceptedAt: h.acceptedAt?.toISOString() || null,
-      rejectedAt: h.rejectedAt?.toISOString() || null,
-    })) } });
+    return c.json({ success: true, data: { handovers } });
   });
 
   routes.get("/:outletId/requests/:handoverId", authenticate, async (c) => {
@@ -152,20 +91,8 @@ export function createShiftHandoverRoutes({
     const auth = c.get("auth");
     await requireOutletMembership(prisma, auth.userId, outletId);
 
-    const handover = await prisma.shiftHandover.findFirst({
-      where: { id: handoverId, outletId },
-    });
-    if (!handover) throw new PosError("HANDOVER_NOT_FOUND", 404, "Serah terima tidak ditemukan.");
-
-    return c.json({ success: true, data: { handover: {
-      id: handover.id, currentOutlet: handover.outletId, nextOutlet: handover.nextOutlet,
-      crewName: handover.crewName, crewUserId: handover.crewUserId, status: handover.status,
-      summary: handover.summary, cashHandover: handover.cashHandover,
-      checklistAgenda: handover.checklistAgenda, checklistService: handover.checklistService,
-      notes: handover.notes, handoverAt: handover.handoverAt?.toISOString() || null,
-      createdAt: handover.createdAt.toISOString(), acceptedAt: handover.acceptedAt?.toISOString() || null,
-      rejectedAt: handover.rejectedAt?.toISOString() || null,
-    } } });
+    const handover = await service.getHandover({ outletId, handoverId });
+    return c.json({ success: true, data: { handover } });
   });
 
   routes.patch("/:outletId/requests/:handoverId", authenticate, async (c) => {
@@ -175,37 +102,15 @@ export function createShiftHandoverRoutes({
     const auth = c.get("auth");
     await requireOutletMembership(prisma, auth.userId, outletId, ["MANAGER", "OWNER", "OWNER_MITRA"]);
 
-    let body;
-    try { body = acceptRejectSchema.parse(await c.req.json()); } catch (err) {
-      if (err instanceof z.ZodError) throw new PosError("VALIDATION_ERROR", 400, err.issues[0].message);
-      throw err;
-    }
-
-    const handover = await prisma.shiftHandover.findFirst({
-      where: { id: handoverId, outletId },
-    });
-    if (!handover) throw new PosError("HANDOVER_NOT_FOUND", 404, "Serah terima tidak ditemukan.");
-
-    if (handover.status === "CONFIRMED") {
-      throw new PosError("HANDOVER_ALREADY_CONFIRMED", 400, "Serah terima sudah disahkan.");
-    }
-
-    const updated = await prisma.shiftHandover.update({
-      where: { id: handoverId },
-      data: {
-        status: body.status,
-        notes: body.status === "REJECTED" ? (handover.notes ? `${handover.notes}; ${body.notes}` : body.notes) : handover.notes,
-        acceptedAt: body.status === "ACCEPTED" ? new Date() : null,
-        rejectedAt: body.status === "REJECTED" ? new Date() : null,
-        rejectedReason: body.status === "REJECTED" ? body.notes : handover.rejectedReason,
-      },
+    const body = parseBody(acceptRejectSchema, await c.req.json());
+    const handover = await service.decideHandover({
+      outletId,
+      handoverId,
+      status: body.status,
+      notes: body.notes,
     });
 
-    return c.json({ success: true, data: { handover: {
-      id: updated.id, status: updated.status, notes: updated.notes,
-      acceptedAt: updated.acceptedAt?.toISOString() || null,
-      rejectedAt: updated.rejectedAt?.toISOString() || null,
-    } } });
+    return c.json({ success: true, data: { handover } });
   });
 
   return routes;
