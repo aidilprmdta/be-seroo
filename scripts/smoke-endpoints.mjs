@@ -501,14 +501,14 @@ async function phaseClosingAndHandover({ tManager, tCrew, tOwner }, { qrisOrder 
     select: { id: true },
   });
   if (sp) {
-    // FINDING: handler POS GET /:outletId/orders/:orderId didaftarkan lebih dulu
-    // (app.js:160 vs 286), sehingga detail ShopeeFood tidak pernah tercapai.
-    r = await call("GET", `/api/v1/outlets/${ids.outletA}/orders/${sp.id}`, { token: tManager });
-    record("GET /:outletId/orders/:id (shopee detail)", r.status, 404, "FINDING: route POS menang; detail ShopeeFood unreachable");
+    // Detail ShopeeFood memakai /shopee-orders agar tidak tertimpa route POS
+    // GET /:outletId/orders/:orderId yang didaftarkan lebih dulu di app.js.
+    r = await call("GET", `/api/v1/outlets/${ids.outletA}/shopee-orders/${sp.id}`, { token: tManager });
+    record("GET /:outletId/shopee-orders/:id (shopee detail)", 0, 200, "order shopee tidak ditemukan");
     r = await call("PATCH", `/api/v1/outlets/${ids.outletA}/orders/${sp.id}/status`, { token: tManager, body: { platformStatus: "PICKED" } });
     record("PATCH /:outletId/orders/:id/status", r.status, 200, r.json?.error?.code ?? "");
   } else {
-    record("GET /:outletId/orders/:id (shopee detail)", 0, 404, "order shopee tidak ditemukan");
+    record("GET /:outletId/shopee-orders/:id (shopee detail)", 0, 200, "order shopee tidak ditemukan");
   }
 
   // Receipt export (order) + RBAC Owner read-only

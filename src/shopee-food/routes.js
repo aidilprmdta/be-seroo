@@ -32,9 +32,12 @@ async function requireOutletMembership(prisma, userId, outletId, allowedRoles = 
 export function createShopeeFoodRoutes({
   prisma,
   accessTokenSecret,
+  authenticationMiddleware,
 }) {
   const routes = new Hono();
-  const authenticate = createAuthenticationMiddleware({ prisma, accessTokenSecret });
+  const authenticate =
+    authenticationMiddleware ??
+    createAuthenticationMiddleware({ prisma, accessTokenSecret });
   const service = createShopeeFoodService({ prisma });
 
   // LIST shopee orders
@@ -52,8 +55,9 @@ export function createShopeeFoodRoutes({
     return c.json({ success: true, data: { orders, count: orders.length } });
   });
 
-  // GET detail shopee order
-  routes.get("/:outletId/orders/:orderId", authenticate, async (c) => {
+  // GET detail shopee order — namespace /shopee-orders agar tidak tertimpa
+  // route POS GET /:outletId/orders/:orderId.
+  routes.get("/:outletId/shopee-orders/:orderId", authenticate, async (c) => {
     const outletId = c.req.param("outletId");
     const orderId = c.req.param("orderId");
     assertOutletId(outletId);
